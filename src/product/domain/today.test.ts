@@ -7,7 +7,14 @@ const plan = createPlanState(
   { ...PROFILE_DEFAULTS, dailyHours: 6, commitment: 'serious', timeBack: ['reading'] },
   '2026-11-27',
 );
-const empty: AppSnapshot = { plan, completions: [], urges: [], usage: [], handledMilestones: [] };
+const empty: AppSnapshot = {
+  plan,
+  completions: [],
+  urges: [],
+  usage: [],
+  appUsage: [],
+  handledMilestones: [],
+};
 const HOUR = 3_600_000;
 const total = (localDate: string, hours: number) => ({
   localDate,

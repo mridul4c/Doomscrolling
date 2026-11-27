@@ -21,6 +21,8 @@ export type TodayModel = {
   targetHours: number;
   /** Today's screen time so far, if we know it (check-in or tracked). */
   usedHours: number | null;
+  /** Where today's number came from: the phone, a manual check-in, or nowhere yet. */
+  usedSource: 'tracked' | 'manual' | null;
   score: number | null;
   minutesSavedToday: number | null;
   streak: Streaks;
@@ -57,6 +59,14 @@ export function buildTodayModel(snapshot: AppSnapshot, today: LocalDate): TodayM
     baselineHours: plan.baselineHours,
     targetHours,
     usedHours,
+    usedSource:
+      usedHours === null
+        ? null
+        : snapshot.usage.some(
+              (u) => u.localDate === today && u.packageName === '' && u.source === 'tracked',
+            )
+          ? 'tracked'
+          : 'manual',
     score: usedHours === null ? null : phoneScore(usedHours, targetHours, plan.baselineHours),
     minutesSavedToday: minutesSaved(plan.baselineHours, usedHours),
     streak: computeStreaks(

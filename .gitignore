@@ -48,3 +48,7 @@ GoogleService-Info.plist
 
 # generated native folders live in .gitignore above; test output
 coverage/
+
+# Native build output of local modules
+modules/*/android/build/
+modules/*/android/.cxx/

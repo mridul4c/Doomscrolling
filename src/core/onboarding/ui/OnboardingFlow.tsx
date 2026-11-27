@@ -30,6 +30,7 @@ import {
   resolveStartIndex,
   type AnswerValue,
   type Answers,
+  type MeasureResult,
 } from '../engine';
 import {
   completeOnboarding,
@@ -66,8 +67,8 @@ export type OnboardingFlowProps = {
   /** Name of the experiment that picks the flow variant. */
   experimentName?: string;
   labels?: { back: string; continue: string };
-  /** M6: measures the user's real daily screen time (hours), or null if unavailable. */
-  onMeasureScreenTime?: () => Promise<number | null>;
+  /** Measures the user's real daily screen time (hours). Omit it where that is not possible. */
+  onMeasureScreenTime?: () => Promise<MeasureResult>;
 };
 
 const DEFAULT_LABELS = { back: 'Back', continue: 'Continue' };

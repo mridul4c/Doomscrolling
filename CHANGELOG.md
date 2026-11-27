@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 — M6 Android screen time (2026-11-27)
+
+### Added
+
+- `modules/usage-stats`: local Kotlin Expo module over `UsageStatsManager` (Android only). Foreground time per local day from usage events, day boundaries supplied by the app (daylight-saving safe), launcher / QuitScroll / System UI left out of the total, per-app time for the picked apps. Pure aggregation with 15 JVM unit tests.
+- Permission flow: our explainer (what is read, stays on the phone) → Android's "Usage access" list → back in the app; waiting and "still off" states; "Not now" and the Android back button fall back to the manual check-in. Re-checks on returning to the app. `usage_access_granted` / `usage_access_denied` (source `onboarding` or `settings`).
+- "Check my real number" in the quiz now measures the last 7 full days and fills the slider (rounded to half an hour); it needs at least 2 days of history and otherwise keeps the estimate and says why.
+- Today: real screen time replaces the manual check-in once tracked ("Tracked automatically"); a card offers to turn tracking on. Progress: time per picked app over the last 7 days.
+- Sync: last 7 days on launch and on return, today every minute while open; tracked rows beat manual ones, and an empty reading never overwrites a check-in.
+- `<queries>` for the five quiz apps only (no `QUERY_ALL_PACKAGES`); a test keeps the manifest and `product/config/usage.ts` identical. No new permission other than `PACKAGE_USAGE_STATS`.
+
+### Changed
+
+- `README`: Android SDK needed for local native builds.
+- Screen-time numbers are never sent to analytics (unchanged rule; the new events carry only `source`).
+
 ## 0.5.0 — M5 Core app (2026-11-27)
 
 ### Added

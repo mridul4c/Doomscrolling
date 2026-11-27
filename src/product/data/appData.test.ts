@@ -31,6 +31,7 @@ describe('createAppData', () => {
       completions: [],
       urges: [],
       usage: [],
+      appUsage: [],
       handledMilestones: [],
     });
   });
@@ -121,6 +122,7 @@ describe('createAppData', () => {
       completions: [],
       urges: [],
       usage: [],
+      appUsage: [],
       handledMilestones: [],
     });
   });

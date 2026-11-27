@@ -9,6 +9,9 @@ import type {
 /** What a slider needs to snap a touch position to a value. */
 export type SliderRange = { min: number; max: number; step: number; maxLabel?: string };
 
+/** What "measure it for me" returns: the value (or null) and an optional note to show under the button. */
+export type MeasureResult = { value: number | null; note?: string };
+
 export type AnswerValue = string | string[] | number;
 export type Answers = Record<string, AnswerValue>;
 

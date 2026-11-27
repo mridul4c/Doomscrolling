@@ -32,6 +32,10 @@ src/product/   QuitScroll-specific config and features
    - Without the file the app still builds; analytics falls back to console logging in dev.
 4. `npx eas-cli@latest build --profile development --platform android`, install the APK on a device, then `npm start`.
 
+## Local Android builds
+
+`modules/usage-stats` is native (Kotlin). EAS builds need nothing extra. To compile locally, install JDK 17+ and the Android SDK, set `ANDROID_HOME`, run `npx expo prebuild --platform android`, then `cd android && ./gradlew :app:assembleDebug`. The Kotlin unit tests run with `./gradlew :usage-stats:testDebugUnitTest` (no emulator needed). The app falls back to manual check-ins where the module is missing (iOS, web).
+
 ## Purchases
 
 The paywall is custom and driven by RevenueCat offerings. Which store backs a build depends on the keys it was built with:

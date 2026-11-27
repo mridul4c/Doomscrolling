@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- Special permission: the user grants it on the "Usage access" settings screen. Read-only;
+       the data never leaves the device. -->
+  <uses-permission
+    android:name="android.permission.PACKAGE_USAGE_STATS"
+    tools:ignore="ProtectedPermissions" />
+
+  <!-- Package visibility without QUERY_ALL_PACKAGES (which needs a Play declaration): only the
+       apps the quiz offers, plus the home-screen intent used to leave the launcher out of totals.
+       Keep in sync with src/product/config/usage.ts (a test checks it). -->
+  <queries>
+    <package android:name="com.instagram.android" />
+    <package android:name="com.google.android.youtube" />
+    <package android:name="com.zhiliaoapp.musically" />
+    <package android:name="com.ss.android.ugc.trill" />
+    <package android:name="com.twitter.android" />
+    <package android:name="com.reddit.frontpage" />
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.HOME" />
+    </intent>
+  </queries>
+</manifest>

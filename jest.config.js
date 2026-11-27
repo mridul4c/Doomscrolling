@@ -3,7 +3,10 @@ const base = {
   // Reanimated 4 runs its JS implementation under Jest through this resolver.
   resolver: 'react-native-reanimated/jest/resolver',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
-  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
+  moduleNameMapper: {
+    '^@modules/(.*)$': '<rootDir>/modules/$1',
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
 };
 
 module.exports = {

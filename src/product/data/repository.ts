@@ -51,7 +51,7 @@ export function upsertUsage(db: SqlDb, row: UsageRow): void {
   );
 }
 
-/** The per-day totals (package ''), which is all the progress screens use. */
+/** The per-day totals (package ''). */
 export function listUsageTotals(db: SqlDb): UsageRow[] {
   return db
     .all<{ local_date: string; package: string; ms: number; source: string }>(
@@ -63,6 +63,27 @@ export function listUsageTotals(db: SqlDb): UsageRow[] {
       ms: r.ms,
       source: r.source === 'tracked' ? 'tracked' : 'manual',
     }));
+}
+
+/** Per-app rows (tracked usage for the apps the user picked). */
+export function listAppUsage(db: SqlDb): UsageRow[] {
+  return db
+    .all<{ local_date: string; package: string; ms: number; source: string }>(
+      `SELECT local_date, package, ms, source FROM usage_daily WHERE package <> '' ORDER BY local_date, package`,
+    )
+    .map((r) => ({
+      localDate: r.local_date,
+      packageName: r.package,
+      ms: r.ms,
+      source: r.source === 'tracked' ? 'tracked' : 'manual',
+    }));
+}
+
+/** Saves many usage rows at once (one transaction). */
+export function upsertUsageRows(db: SqlDb, rows: readonly UsageRow[]): void {
+  db.transaction(() => {
+    for (const row of rows) upsertUsage(db, row);
+  });
 }
 
 /** Deletes everything the app stores in the database ("delete all data"). */

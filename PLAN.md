@@ -12,7 +12,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 3 | Share cards | **Done — awaiting your go-ahead** |
 | 4 | Paywall (RevenueCat) | **Done in code — needs your Play/RevenueCat setup and device test** |
 | 5 | Core app | **Done — awaiting your go-ahead** |
-| 6 | Android screen time | Not started |
+| 6 | Android screen time | **Done in code — needs a test on your Android phone** |
 | 7 | Notifications + settings | Not started |
 | 8 | Legal + store prep | Not started |
 | 9 | Polish + QA | Not started |
@@ -126,11 +126,15 @@ days_per_year   = daily_hours × 365 / 24
 - **Streak**: a day counts when that day's task is marked complete (works for tracked and manual users). Longest streak stored. Plan day N unlocks on calendar day N; missed days stay missed.
 
 ### 3.4 Android usage stats (M6)
-- Local Expo module (Kotlin) exposing `hasAccess()`, `openAccessSettings()`, `getDailyUsage(from, to, packages[])`, `getInstalledTargets()`.
-- Aggregate from `queryEvents` (foreground/background pairs) per day rather than `INTERVAL_DAILY` buckets, which are coarse and day-boundary-unreliable. Android retains only a few days of history, so baseline reads at grant time and persists to `usage_daily`.
-- Package visibility: declare `<queries>` for the specific apps in the quiz, **not** `QUERY_ALL_PACKAGES` (needs a Play declaration).
-- Deep link `ACTION_USAGE_ACCESS_SETTINGS`, with fallback to generic settings on OEMs that lack it. Re-check on app resume.
-- Denied/skipped → manual daily check-in (hours slider) feeds the same `usage_daily`/`checkins` pipeline.
+- Local Expo module `modules/usage-stats` (Kotlin): `hasAccess()`, `openAccessSettings()`, `getInstalledPackages(packages)`, `getDailyUsage(dayBoundaries[], packages[])`. JS passes local-midnight boundaries, so daylight-saving days are cut correctly and the native side holds no time-zone logic.
+- Totals come from `queryEvents` (foreground/background pairs), not `INTERVAL_DAILY` buckets. Pure aggregation (`UsageAggregator`) is separate from the Android calls and unit-tested on the JVM.
+  - Day total = union of time any app was in the foreground, with the launcher, QuitScroll and System UI left out, so it matches what people expect from "screen time".
+  - A 6 h look-back catches a session that began before midnight; a session is capped at 12 h so a missing "paused" event cannot invent a day.
+  - Per-app time is returned only for the packages asked for (the apps picked in the quiz). Games and "something else" count toward the total only.
+- Android keeps roughly 7 days of event detail, so the app reads the last 7 days on launch and on return, and today every minute while the app is open, and stores them in `usage_daily` (tracked rows beat manual ones; an empty read never overwrites a check-in).
+- Package visibility: `<queries>` lists only the quiz apps (a test keeps the manifest and `product/config/usage.ts` in step), **not** `QUERY_ALL_PACKAGES`.
+- Permission: AppOps check; deep link `ACTION_USAGE_ACCESS_SETTINGS` for our package, falling back to the general list and then Settings. The app re-checks whenever it returns to the foreground.
+- Flow: our own explainer (what is read, stays on the phone) → Android's list → back in the app. "Not now" at any point falls back to the manual check-in, and the Today card is not shown again.
 - No Accessibility Service, no overlay permission, no foreground service in v1.
 
 ### 3.5 Paywall design — **recommendation: custom paywall driven by RevenueCat offerings**
@@ -207,6 +211,11 @@ days_per_year   = daily_hours × 365 / 24
 **M6 — Android screen time**
 - Scope: Kotlin module (§3.4), explainer + deep-link flow, per-app daily tracking for the picked apps, fallback, `usage_access_granted/denied`, "Check my real number" in onboarding wired to it.
 - Tests: JS layer with mocked module; module logic reviewed against multiple OEM behaviours. Real verification on your device(s); I'll provide a short manual test script.
+- **Result (2026-11-27):** done in code; not yet run on a phone (no emulator or device here).
+  - Verified here: the Kotlin aggregation (15 JVM unit tests, run through Gradle), the full debug build of the app with the module (arm64; merged manifest adds only `PACKAGE_USAGE_STATS` for this feature, and `SYSTEM_ALERT_WINDOW` appears only in the debug build from React Native's dev template, to be confirmed absent in the M9/M10 release audit), 74 Jest suites / 549 tests, and the JS side: access flow, sync, "Check my real number", the explainer, Today / Progress states, a test that the manifest `<queries>` match the tracked apps, and DST-boundary tests in four time zones.
+  - Not verifiable here: `UsageStatsManager` on a real phone (OEM behaviour, the Settings deep link, how closely totals match Digital Wellbeing). Test script: `docs/setup/android-screen-time-test.md`.
+  - Data safety (M8): "App activity / app interactions" is read and **not** collected or shared (stays on device). The prominent disclosure is our explainer.
+- **Decisions to confirm:** (1) day total excludes the launcher, QuitScroll and System UI, so it can read a little lower than Digital Wellbeing. (2) Games / other apps appear only in the total, not per app. (3) Only the five quiz apps are named in `<queries>`; adding an app means editing both config and manifest (a test fails if they drift).
 
 **M7 — Notifications + settings**
 - Scope: explainer then permission (Android 13+ `POST_NOTIFICATIONS`); daily task reminder at a chosen time + evening check-in (max 2/day). Local notifications can't compute content at fire time, so I schedule the next 7 days with each day's task title and reschedule on app open. Inexact schedules only (no `SCHEDULE_EXACT_ALARM`, which Play restricts).

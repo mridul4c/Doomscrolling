@@ -5,6 +5,7 @@ import { quizConfig } from '@/product/config/quiz';
 import { copy } from '@/product/config/copy';
 import { customSteps } from '@/product/features/onboarding/customSteps';
 import { experiments } from '@/product/storage';
+import { measureScreenTime } from '@/product/usage';
 
 export default function Onboarding() {
   return (
@@ -14,6 +15,7 @@ export default function Onboarding() {
       experiments={experiments}
       customSteps={customSteps}
       labels={copy.onboarding}
+      onMeasureScreenTime={measureScreenTime}
     />
   );
 }

@@ -4,6 +4,7 @@ import { BackHandler, Platform, Text as RNText } from 'react-native';
 
 import { createAnalytics, initAnalytics } from '../../analytics';
 import type { OnboardingConfig } from '../../config/onboarding';
+import type { MeasureResult } from '../engine';
 import { createLocalExperimentProvider } from '../../config/experiments';
 import { createMemoryKv } from '../../storage/kv';
 import { ThemeProvider } from '../../theme/theme';
@@ -92,7 +93,7 @@ function Finish({ next, answers }: CustomStepProps) {
 type Event = { name: string; params: Record<string, unknown> };
 let events: Event[];
 
-function setup(options: { variant?: string; onMeasure?: () => Promise<number | null> } = {}) {
+function setup(options: { variant?: string; onMeasure?: () => Promise<MeasureResult> } = {}) {
   events = [];
   initAnalytics(
     createAnalytics([
@@ -206,10 +207,29 @@ describe('OnboardingFlow', () => {
   });
 
   it('applies a measured value to the slider', async () => {
-    await renderFlow({ onMeasure: async () => 8 }, () => setOnboardingStep('hours'));
+    await renderFlow(
+      { onMeasure: async () => ({ value: 8, note: 'Measured from your last 7 days.' }) },
+      () => setOnboardingStep('hours'),
+    );
     await fireEvent.press(screen.getByTestId('slider-measure'));
     await advance(0);
     expect(screen.getByTestId('slider-value').props.children).toBe('8');
+    expect(screen.getByTestId('slider-measure-note').props.children).toBe(
+      'Measured from your last 7 days.',
+    );
+  });
+
+  it('keeps the estimate and explains why when nothing could be measured', async () => {
+    await renderFlow(
+      { onMeasure: async () => ({ value: null, note: 'Not enough history yet.' }) },
+      () => setOnboardingStep('hours'),
+    );
+    await fireEvent.press(screen.getByTestId('slider-measure'));
+    await advance(0);
+    expect(screen.getByTestId('slider-value').props.children).toBe('5');
+    expect(screen.getByTestId('slider-measure-note').props.children).toBe(
+      'Not enough history yet.',
+    );
   });
 
   it('goes back one step, and never lands on the analysing step', async () => {

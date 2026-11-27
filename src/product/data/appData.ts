@@ -17,10 +17,12 @@ import {
   clearAll,
   insertCompletion,
   insertUrge,
+  listAppUsage,
   listCompletions,
   listUrges,
   listUsageTotals,
   upsertUsage,
+  upsertUsageRows,
   type CompletionRow,
   type UrgeRow,
 } from './repository';
@@ -29,7 +31,10 @@ export type AppSnapshot = {
   plan: PlanState | null;
   completions: CompletionRow[];
   urges: UrgeRow[];
+  /** Per-day totals (package '') from check-ins and from the phone. */
   usage: UsageRow[];
+  /** Per-app rows from the phone, for the apps the user picked. */
+  appUsage: UsageRow[];
   handledMilestones: number[];
 };
 
@@ -40,6 +45,8 @@ export type AppData = {
   completeTask: (planDay: number) => void;
   logUrge: (urge: { resisted: boolean; durationS: number }) => void;
   saveCheckin: (date: LocalDate, hours: number) => void;
+  /** Rows read from the phone (day totals and per-app); replaces earlier tracked rows. */
+  saveTrackedUsage: (rows: readonly UsageRow[]) => void;
   markMilestoneHandled: (milestone: number) => void;
   /** "Reset plan": clears the plan and its history but keeps the quiz answers. */
   resetPlan: () => void;
@@ -54,6 +61,7 @@ export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => 
     completions: listCompletions(db),
     urges: listUrges(db),
     usage: listUsageTotals(db),
+    appUsage: listAppUsage(db),
     handledMilestones: loadHandledMilestones(kv),
   });
   const store = createStore<AppSnapshot>(read());
@@ -89,6 +97,12 @@ export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => 
         ms: Math.max(0, hours) * 3_600_000,
         source: 'manual',
       });
+      refresh();
+    },
+
+    saveTrackedUsage: (rows) => {
+      if (rows.length === 0) return;
+      upsertUsageRows(db, rows);
       refresh();
     },
 

@@ -7,10 +7,12 @@ import { BillingIssueBanner } from '@/core/paywall';
 import { useTheme } from '@/core/theme';
 import { subscriptionNoticeCopy } from '@/product/config/paywallCopy';
 import { manageSubscriptionUrl } from '@/product/features/paywall/PaywallRoute';
+import { useUsageSync } from '@/product/usage/useUsageSync';
 
 export default function AppLayout() {
   const { status, managementUrl } = useEntitlement();
   const insets = useSafeAreaInsets();
+  useUsageSync();
   const { colors, spacing } = useTheme();
 
   return (

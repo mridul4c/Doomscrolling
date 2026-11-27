@@ -11,7 +11,14 @@ import { useAppSnapshot } from '@/product/data/context';
 import { dailyHoursByDate, weekBars } from '@/product/domain/progress';
 import { formatDecimal } from '@/product/domain/calc';
 import { formatHoursShort } from '@/product/domain/format';
-import { weekdayIndex } from '@/core/time';
+import { lastDates, weekdayIndex } from '@/core/time';
+import { useOnboardingState } from '@/core/onboarding';
+import { APP_NAMES } from '@/product/config/planTasks';
+import { APP_PACKAGES } from '@/product/config/usage';
+import { usageCopy } from '@/product/config/usageCopy';
+import { parseQuizProfile } from '@/product/domain/answers';
+import { appUsageTotals } from '@/product/domain/usage';
+import { useUsageAccess } from '@/product/usage/context';
 import { buildTodayModel } from '@/product/domain/today';
 
 const copy = appCopy.progress;
@@ -21,11 +28,20 @@ export function ProgressScreen() {
   const { colors, radii, spacing } = useTheme();
   const snapshot = useAppSnapshot();
   const today = useAppToday();
+  const { answers } = useOnboardingState();
+  const usage = useUsageAccess();
   const model = useMemo(() => buildTodayModel(snapshot, today), [snapshot, today]);
   const hoursByDate = useMemo(() => dailyHoursByDate(snapshot.usage), [snapshot.usage]);
   const bars = useMemo(() => weekBars(today, hoursByDate), [today, hoursByDate]);
 
+  const pickedApps = useMemo(() => parseQuizProfile(answers).apps, [answers]);
+  const appTotals = useMemo(
+    () => appUsageTotals(snapshot.appUsage, pickedApps, lastDates(today, 7)),
+    [snapshot.appUsage, pickedApps, today],
+  );
+
   if (!model) return <Screen>{null}</Screen>;
+  const untracked = pickedApps.some((app) => !APP_PACKAGES[app]);
 
   const hasWeekData = bars.some((b) => b.hours !== null);
   const yMax = Math.max(model.baselineHours * 1.25, ...bars.map((b) => b.hours ?? 0), 1);
@@ -130,6 +146,55 @@ export function ProgressScreen() {
             />
           </View>
         </View>
+
+        {appTotals.length > 0 || usage.state.status === 'not_granted' ? (
+          <View
+            testID="progress-apps"
+            style={{
+              padding: spacing.lg,
+              borderRadius: radii.lg,
+              backgroundColor: colors.surface,
+              gap: spacing.md,
+            }}
+          >
+            <Text variant="bodyStrong">{usageCopy.apps.heading}</Text>
+            {appTotals.length === 0 ? (
+              <Text variant="caption" color="textMuted">
+                {usageCopy.apps.empty}
+              </Text>
+            ) : (
+              appTotals.map((row) => (
+                <View key={row.app} style={{ gap: 4 }} testID={`progress-app-${row.app}`}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text>{APP_NAMES[row.app]}</Text>
+                    <Text color="textMuted">
+                      {fillTemplate(usageCopy.apps.perDay, {
+                        hours: formatHoursShort(row.averageHours),
+                      })}
+                    </Text>
+                  </View>
+                  <View
+                    style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceRaised }}
+                  >
+                    <View
+                      style={{
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: colors.accent,
+                        width: `${Math.max(4, Math.round((row.hours / appTotals[0].hours) * 100))}%`,
+                      }}
+                    />
+                  </View>
+                </View>
+              ))
+            )}
+            {untracked ? (
+              <Text variant="caption" color="textMuted">
+                {usageCopy.apps.note}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </Screen>
   );

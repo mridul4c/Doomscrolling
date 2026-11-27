@@ -9,6 +9,8 @@ import { useTheme } from '@/core/theme';
 import { Button, LoadingScreen, Screen, ScoreRing, Text } from '@/core/ui';
 import { addDays } from '@/core/time';
 import { appCopy } from '@/product/config/appCopy';
+import { usageCopy } from '@/product/config/usageCopy';
+import { useUsageAccess } from '@/product/usage/context';
 import { useAppData, useAppSnapshot } from '@/product/data/context';
 import { useAppToday } from '@/product/clock';
 import { formatDecimal } from '@/product/domain/calc';
@@ -44,6 +46,7 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
   const snapshot = useAppSnapshot();
   const today = useAppToday();
   const { answers } = useOnboardingState();
+  const usage = useUsageAccess();
 
   // The plan starts the first time the user lands here after the paywall: today is day 1.
   useEffect(() => {
@@ -109,6 +112,11 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
                     target: formatHoursShort(model.targetHours),
                   })}
             </Text>
+            {model.usedSource === 'tracked' ? (
+              <Text variant="caption" color="textMuted" testID="tracked-note">
+                {usageCopy.todayCard.trackedNote}
+              </Text>
+            ) : null}
           </View>
         </View>
 
@@ -182,6 +190,29 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
           />
         </View>
 
+        {/* Automatic tracking: offered until the user turns it on or says not now */}
+        {usage.state.status === 'not_granted' && !usage.state.declined ? (
+          <View style={card} testID="usage-card">
+            <Text variant="bodyStrong">{usageCopy.todayCard.title}</Text>
+            <Text color="textMuted">{usageCopy.todayCard.body}</Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Button
+                label={usageCopy.todayCard.turnOn}
+                onPress={() => void usage.request('settings')}
+                testID="usage-turn-on"
+                style={{ flex: 1 }}
+              />
+              <Button
+                variant="secondary"
+                label={usageCopy.todayCard.later}
+                onPress={usage.decline}
+                testID="usage-later"
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        ) : null}
+
         {/* Milestone */}
         {model.milestone ? (
           <View
@@ -223,14 +254,16 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
           </View>
         ) : null}
 
-        {/* Actions */}
+        {/* Actions: manual check-ins are the fallback, so they step aside when the phone is tracked */}
         <View style={{ gap: spacing.sm }}>
-          <Button
-            variant="secondary"
-            label={model.usedHours === null ? copy.checkin : copy.checkinEdit}
-            onPress={() => onCheckin()}
-            testID="checkin-button"
-          />
+          {model.usedSource !== 'tracked' ? (
+            <Button
+              variant="secondary"
+              label={model.usedHours === null ? copy.checkin : copy.checkinEdit}
+              onPress={() => onCheckin()}
+              testID="checkin-button"
+            />
+          ) : null}
           {model.canLogYesterday ? (
             <Button
               variant="ghost"

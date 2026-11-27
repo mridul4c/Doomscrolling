@@ -15,7 +15,10 @@ import { brand } from '@/product/config/brand';
 import { fontSources } from '@/product/config/fonts';
 import { appData } from '@/product/data';
 import { AppDataProvider } from '@/product/data/context';
+import { UsageAccessExplainer } from '@/product/features/usage/UsageAccessExplainer';
 import { purchases } from '@/product/purchases';
+import { usageAccess, usageClient } from '@/product/usage';
+import { UsageProvider } from '@/product/usage/context';
 import { bootstrapStorage } from '@/product/storage';
 
 void SplashScreen.preventAutoHideAsync();
@@ -62,8 +65,11 @@ export default function RootLayout() {
         <ThemeProvider overrides={brand.theme}>
           <EntitlementProvider source={purchases.source}>
             <AppDataProvider data={appData}>
-              <StatusBar style="light" />
-              <GatedStack />
+              <UsageProvider access={usageAccess} client={usageClient}>
+                <StatusBar style="light" />
+                <GatedStack />
+                <UsageAccessExplainer />
+              </UsageProvider>
             </AppDataProvider>
           </EntitlementProvider>
         </ThemeProvider>

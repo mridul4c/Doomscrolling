@@ -81,3 +81,6 @@ jest.mock('expo-sqlite', () => {
     },
   };
 });
+
+// The Android usage-stats module is absent in tests (as on iOS): the app takes its fallback paths.
+jest.mock('@modules/usage-stats', () => ({ UsageStats: null }));

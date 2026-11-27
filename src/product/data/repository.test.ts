@@ -6,10 +6,12 @@ import {
   clearAll,
   insertCompletion,
   insertUrge,
+  listAppUsage,
   listCompletions,
   listUrges,
   listUsageTotals,
   upsertUsage,
+  upsertUsageRows,
 } from './repository';
 
 const db = () => {
@@ -93,6 +95,27 @@ describe('usage', () => {
     upsertUsage(d, row('2026-11-27', 1000, 'tracked', 'com.instagram.android'));
     upsertUsage(d, row('2026-11-27', 5000, 'tracked'));
     expect(listUsageTotals(d).map((r) => r.ms)).toEqual([5000]);
+  });
+
+  it('lists per-app rows separately', () => {
+    const d = db();
+    upsertUsage(d, row('2026-11-27', 1000, 'tracked', 'com.instagram.android'));
+    upsertUsage(d, row('2026-11-27', 5000, 'tracked'));
+    expect(listAppUsage(d)).toEqual([row('2026-11-27', 1000, 'tracked', 'com.instagram.android')]);
+  });
+
+  it('saves a batch in one go and replaces the tracked rows for a day', () => {
+    const d = db();
+    upsertUsageRows(d, [
+      row('2026-11-27', 4000, 'tracked'),
+      row('2026-11-27', 1000, 'tracked', 'p'),
+    ]);
+    upsertUsageRows(d, [row('2026-11-27', 4500, 'tracked'), row('2026-11-28', 2000, 'tracked')]);
+    expect(listUsageTotals(d).map((r) => [r.localDate, r.ms])).toEqual([
+      ['2026-11-27', 4500],
+      ['2026-11-28', 2000],
+    ]);
+    expect(listAppUsage(d)).toHaveLength(1);
   });
 });
 
