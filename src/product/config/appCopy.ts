@@ -37,6 +37,8 @@ export const appCopy = {
     devNextDay: 'Jump to next day',
     devResetClock: 'Reset clock',
     devLock: 'Lock the app again',
+    devTestError: 'Send a test error (Crashlytics)',
+    devTestCrash: 'Trigger a test crash (Crashlytics)',
     devMilestone: 'Preview milestone card, day {day}',
   },
 

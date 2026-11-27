@@ -17,6 +17,8 @@ export type ReminderState = {
   permission: PermissionState | null;
   /** False where there is no notifications support (web). */
   supported: boolean;
+  /** The user said "No thanks" to the free-trial reminder offer on Today. */
+  trialPromptDismissed: boolean;
 };
 
 /** What the planner needs from the rest of the app (`prefs` and `now` come from the service). */
@@ -32,6 +34,12 @@ export type ReminderService = {
    */
   setEnabled: (enabled: boolean) => Promise<boolean>;
   setTime: (which: 'morning' | 'evening', time: ClockTime) => void;
+  /**
+   * Asks the system for permission (for the free-trial reminder) without changing the daily
+   * reminder choice. 'blocked' means Android will not show the prompt again.
+   */
+  requestPermission: () => Promise<'granted' | 'denied' | 'blocked'>;
+  dismissTrialPrompt: () => void;
   /** Makes the scheduled notifications match the current state. Calls never overlap. */
   sync: (inputs: ReminderInputs) => Promise<void>;
   /** "Delete all data": forgets preferences and cancels everything. */
@@ -41,8 +49,13 @@ export type ReminderService = {
 type Track = {
   (name: 'reminders_changed', props: { enabled: boolean }): void;
   (name: 'reminder_time_changed', props: { which: 'morning' | 'evening' }): void;
-  (name: 'notification_permission', props: { granted: boolean; source: 'settings' }): void;
+  (
+    name: 'notification_permission',
+    props: { granted: boolean; source: 'settings' | 'trial' },
+  ): void;
 };
+
+const TRIAL_PROMPT_KEY = 'reminders:trial-prompt';
 
 export function createReminderService(deps: {
   client: NotificationsClient | null;
@@ -57,6 +70,7 @@ export function createReminderService(deps: {
     prefs: loadReminderPrefs(kv),
     permission: null,
     supported: client !== null,
+    trialPromptDismissed: kv.get(TRIAL_PROMPT_KEY) === '1',
   });
 
   // Only a real change updates the store: the sync hook re-runs on every update, so a fresh but
@@ -154,11 +168,37 @@ export function createReminderService(deps: {
       track?.('reminder_time_changed', { which });
     },
 
+    requestPermission: async () => {
+      if (!client) return 'denied';
+      let permission = await client.getPermission().catch(() => null);
+      if (permission?.status === 'granted') return 'granted';
+      if (permission && !permission.canAskAgain) {
+        setPermission(permission);
+        return 'blocked';
+      }
+      permission = await client.requestPermission().catch(() => permission);
+      if (permission) setPermission(permission);
+      const granted = permission?.status === 'granted';
+      track?.('notification_permission', { granted, source: 'trial' });
+      if (granted) return 'granted';
+      return permission && !permission.canAskAgain ? 'blocked' : 'denied';
+    },
+
+    dismissTrialPrompt: () => {
+      kv.set(TRIAL_PROMPT_KEY, '1');
+      store.set((state) => ({ ...state, trialPromptDismissed: true }));
+    },
+
     sync,
 
     reset: async () => {
       kv.remove('reminders:prefs');
-      store.set((state) => ({ ...state, prefs: { ...REMINDER_DEFAULTS } }));
+      kv.remove(TRIAL_PROMPT_KEY);
+      store.set((state) => ({
+        ...state,
+        prefs: { ...REMINDER_DEFAULTS },
+        trialPromptDismissed: false,
+      }));
       latest = null;
       if (!client) return;
       try {

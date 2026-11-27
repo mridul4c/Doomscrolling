@@ -23,6 +23,9 @@ import { usageAccess, usageClient } from '@/product/usage';
 import { UsageProvider } from '@/product/usage/context';
 import { bootstrapStorage } from '@/product/storage';
 
+// Shown by Expo Router if rendering throws anywhere in the app.
+export { RootErrorBoundary as ErrorBoundary } from '@/product/features/errors/RootErrorBoundary';
+
 void SplashScreen.preventAutoHideAsync();
 bootstrapStorage();
 bootstrapAnalytics();

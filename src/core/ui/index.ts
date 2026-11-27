@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from './Button';
+export { ErrorScreen } from './ErrorScreen';
 export { LoadingScreen } from './LoadingScreen';
 export { Screen, type ScreenProps } from './Screen';
 export { ScoreRing, type ScoreRingProps } from './ScoreRing';

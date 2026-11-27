@@ -1,4 +1,4 @@
-import { openDatabaseSync } from 'expo-sqlite';
+import { deleteDatabaseSync, openDatabaseSync } from 'expo-sqlite';
 
 import type { SqlDb } from './db';
 
@@ -13,4 +13,9 @@ export function openAppDatabase(name = 'quitscroll.db'): SqlDb {
       db.getFirstSync<T>(sql, params) ?? null,
     transaction: (task) => db.withTransactionSync(task),
   };
+}
+
+/** Removes the database file (used only to recover from a file that can no longer be opened). */
+export function deleteAppDatabase(name = 'quitscroll.db'): void {
+  deleteDatabaseSync(name);
 }

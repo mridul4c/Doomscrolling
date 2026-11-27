@@ -31,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '0.8.0',
+  version: '0.9.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',

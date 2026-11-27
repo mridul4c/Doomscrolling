@@ -58,6 +58,7 @@ export const settingsCopy = {
     privacy: 'Privacy Policy',
     terms: 'Terms of Use',
     contact: 'Contact us',
+    contactFailed: 'No email app found. You can write to {email}.',
     version: 'Version {version}',
   },
   data: {

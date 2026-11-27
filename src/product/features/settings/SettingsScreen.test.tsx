@@ -289,6 +289,16 @@ describe('SettingsScreen: about and data', () => {
     expect(handlers.onContact).toHaveBeenCalled();
   });
 
+  it('says what to do when the phone has no email app', async () => {
+    await renderSettings({ props: { onContact: async () => false } });
+    absent('contact-failed');
+    await press('contact-us');
+    await act(async () => {});
+    expect(text('contact-failed')).toBe(
+      'No email app found. You can write to contact@uppercrustlabs.com.',
+    );
+  });
+
   it('shows the app version', async () => {
     await renderSettings();
     expect(text('app-version')).toBe('Version 0.8.0');

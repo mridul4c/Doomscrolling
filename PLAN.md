@@ -15,7 +15,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 6 | Android screen time | **Done in code — needs a test on your Android phone** |
 | 7 | Notifications + settings | **Done in code — needs a test on your Android phone** |
 | 8 | Legal + store prep | **Done — needs a lawyer's review and your hosting choice** |
-| 9 | Polish + QA | Not started |
+| 9 | Polish + QA | **Done in code — needs your device QA** |
 | 10 | Release build | Not started |
 
 Working agreement: after each milestone I run it, test it, summarise, update this table + `CHANGELOG.md`, and stop for your go-ahead.
@@ -244,6 +244,17 @@ days_per_year   = daily_hours × 365 / 24
 
 **M9 — Polish + QA**
 - Scope: animations, haptics, empty/offline states, 5.5" no-scroll audit on every onboarding screen, accessibility labels and contrast, Crashlytics verified, `RELEASE_CHECKLIST.md`.
+- **Result (2026-11-27):** done in code; the checks that need a phone are in `docs/setup/android-qa-test.md`.
+  - **Layout audit** (every onboarding step, paywall in four states and the permission explainer, measured in a browser harness): at **360 × 640 (5.5")** every onboarding screen fits without scrolling and the paywall is fully visible; at **320 × 568** six quiz steps, the result, the plan preview and the paywall scroll, with the button pinned and every answer reachable. No clipped text, no sideways overflow, no touch target under 44 dp (the back chevron is 40 dp plus an 8 dp hit slop). Not a substitute for a real phone.
+  - **Accessibility:** a test now walks every screen (Today, Plan, Progress, Settings, check-in, pause exercise, both legal pages, the error screen, the paywall and all 15 quiz steps) and fails on any button, link or switch without a name, or a screen without a heading; the audit is itself tested. A contrast test checks every text/background pair (all ≥ 7:1 on the main background, ≥ 4.5:1 everywhere) for the default and the product theme. Reduced motion is respected by the new animations.
+  - **Robustness:** a root error screen (Expo Router `ErrorBoundary`) with Try again, reported to Crashlytics; links and settings never throw (no email app, blocked link); storage cannot crash startup: a database that will not open is deleted and recreated (reported), then falls back to memory for the session, and key-value storage falls back to memory. A smoke matrix renders every tab in seven states (new user, two weeks in, extreme values, perfect month, long after the plan, clock set back, after Reset plan) and fails on any "NaN", "undefined", "null" or unfilled placeholder.
+  - **Polish:** Today's cards slide in one after another and "Task done" pops in; tab, switch and time-stepper haptics; "Check my real number", reminders and everything else unchanged.
+  - **Free-trial reminder offer:** the paywall promises a reminder, which needs notifications. During a trial (not cancelled) with notifications off, Today now shows a card "Get a reminder before your trial ends": **Remind me** asks for permission (or opens Android settings if it can no longer ask), **No thanks** hides it for good.
+  - **Crashlytics:** Today's developer tools (dev builds only) have "Send a test error" and "Trigger a test crash"; steps to confirm them in the Firebase console are in the QA script. Not verifiable without your Firebase project.
+  - **Other checks:** `expo-doctor` 20/20, production export builds (Hermes bundle 6.7 MB), 102 Jest suites / 828 tests, date tests in four time zones.
+  - **`RELEASE_CHECKLIST.md`** covers code freeze, accounts and keys, assets, device QA, build and submit, first week after launch, rollback, and iOS.
+  - **Decisions to confirm:** (1) the trial-reminder card on Today. (2) A database that cannot be opened is wiped and recreated rather than crash-looping (the loss is reported; the alternative is a screen asking the user to reinstall). (3) Font size is not capped: very large text may scroll where today's screens are fixed, so check it on a phone. (4) Analytics events are not sent for the error screen (only Crashlytics, and only if crash data is on).
+  - **Still placeholders / needs you:** notification icon, feature graphic and screenshots, the real-phone QA, a real subscription test.
 
 **M10 — Release build**
 - Scope: `eas.json` (development / preview / production), `app.config.ts` versioning (`appVersionSource: remote`, auto-increment), signed AAB via EAS-managed upload key + Play App Signing, EAS Submit to internal track.

@@ -1,15 +1,19 @@
 import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { track } from '@/core/analytics';
 import { fillTemplate } from '@/core/config';
+import { useEntitlement } from '@/core/entitlement';
 import { haptics } from '@/core/haptics';
 import { useOnboardingState } from '@/core/onboarding';
 import { useTheme } from '@/core/theme';
-import { Button, LoadingScreen, Screen, ScoreRing, Text } from '@/core/ui';
+import { Button, LoadingScreen, Screen, ScoreRing, Text, useReduceMotion } from '@/core/ui';
 import { addDays } from '@/core/time';
 import { appCopy } from '@/product/config/appCopy';
+import { reminderCopy } from '@/product/config/reminderCopy';
 import { usageCopy } from '@/product/config/usageCopy';
+import { useReminders } from '@/product/reminders/context';
 import { useUsageAccess } from '@/product/usage/context';
 import { useAppData, useAppSnapshot } from '@/product/data/context';
 import { useAppToday } from '@/product/clock';
@@ -30,6 +34,10 @@ export type TodayScreenProps = {
     resetClock: () => void;
     lock?: () => void;
     milestone?: (day: 7 | 14 | 30) => void;
+    /** Sends a handled error to crash reporting, to check Crashlytics is connected. */
+    testError?: () => void;
+    /** Throws an unhandled error after a moment, to check fatal crash reporting. */
+    testCrash?: () => void;
   };
 };
 
@@ -41,12 +49,15 @@ function hoursLabel(hours: number): string {
 }
 
 export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayScreenProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, motion, radii, spacing } = useTheme();
   const data = useAppData();
   const snapshot = useAppSnapshot();
   const today = useAppToday();
   const { answers } = useOnboardingState();
   const usage = useUsageAccess();
+  const entitlement = useEntitlement();
+  const reminders = useReminders();
+  const reduceMotion = useReduceMotion();
 
   // The plan starts the first time the user lands here after the paywall: today is day 1.
   useEffect(() => {
@@ -70,6 +81,24 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
     gap: spacing.sm,
   } as const;
 
+  // Cards slide in one after another; with reduced motion they simply appear.
+  const enter = (index: number) =>
+    reduceMotion ? undefined : FadeInDown.delay(index * 60).duration(motion.base);
+
+  // The paywall promises a reminder before a free trial ends, which needs notifications.
+  const showTrialPrompt =
+    entitlement.status === 'trial' &&
+    entitlement.willRenew !== false &&
+    reminders.state.supported &&
+    reminders.state.permission !== null &&
+    reminders.state.permission.status !== 'granted' &&
+    !reminders.state.trialPromptDismissed;
+
+  const askForTrialReminder = async () => {
+    const result = await reminders.requestPermission();
+    if (result === 'blocked') reminders.openSystemSettings();
+  };
+
   const streakText =
     model.streak.current > 0
       ? fillTemplate(copy.streakDays, { days: model.streak.current })
@@ -92,7 +121,10 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
         </Text>
 
         {/* Phone score */}
-        <View style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+        <Animated.View
+          entering={enter(0)}
+          style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}
+        >
           <ScoreRing
             size={116}
             score={model.score}
@@ -118,18 +150,18 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
               </Text>
             ) : null}
           </View>
-        </View>
+        </Animated.View>
 
         {/* Task */}
         {model.planComplete ? (
-          <View style={card} testID="plan-complete">
+          <Animated.View entering={enter(1)} style={card} testID="plan-complete">
             <Text variant="heading">{copy.completeTitle}</Text>
             <Text color="textMuted">
               {fillTemplate(copy.completeBody, { hours: hoursLabel(model.hoursWon) })}
             </Text>
-          </View>
+          </Animated.View>
         ) : model.task ? (
-          <View style={card} testID="task-card">
+          <Animated.View entering={enter(1)} style={card} testID="task-card">
             <Text variant="caption" color="accent">
               {copy.taskHeading}
             </Text>
@@ -143,14 +175,18 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
               </Text>
             ) : null}
             {model.taskDone ? (
-              <View style={{ gap: 2, marginTop: spacing.xs }} testID="task-done-note">
+              <Animated.View
+                entering={reduceMotion ? undefined : ZoomIn.duration(motion.base)}
+                style={{ gap: 2, marginTop: spacing.xs }}
+                testID="task-done-note"
+              >
                 <Text variant="bodyStrong" color="accent">
                   ✓ {copy.taskDone}
                 </Text>
                 <Text variant="caption" color="textMuted">
                   {copy.taskDoneHint}
                 </Text>
-              </View>
+              </Animated.View>
             ) : (
               <Button
                 label={copy.markDone}
@@ -159,11 +195,11 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
                 style={{ marginTop: spacing.xs }}
               />
             )}
-          </View>
+          </Animated.View>
         ) : null}
 
         {/* Stats */}
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Animated.View entering={enter(2)} style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Stat
             label={copy.streakLabel}
             value={streakText}
@@ -188,7 +224,30 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
             value={formatHoursShort(model.hoursWon)}
             testID="hours-won-value"
           />
-        </View>
+        </Animated.View>
+
+        {/* Free trial: offer the reminder the paywall promised, if notifications are off */}
+        {showTrialPrompt ? (
+          <Animated.View entering={enter(3)} style={card} testID="trial-prompt">
+            <Text variant="bodyStrong">{reminderCopy.trialPrompt.title}</Text>
+            <Text color="textMuted">{reminderCopy.trialPrompt.body}</Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Button
+                label={reminderCopy.trialPrompt.action}
+                onPress={() => void askForTrialReminder()}
+                testID="trial-prompt-allow"
+                style={{ flex: 1 }}
+              />
+              <Button
+                variant="secondary"
+                label={reminderCopy.trialPrompt.dismiss}
+                onPress={reminders.dismissTrialPrompt}
+                testID="trial-prompt-dismiss"
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Animated.View>
+        ) : null}
 
         {/* Automatic tracking: offered until the user turns it on or says not now */}
         {usage.state.status === 'not_granted' && !usage.state.declined ? (
@@ -300,6 +359,22 @@ export function TodayScreen({ onUrge, onCheckin, onMilestone, devTools }: TodayS
                 testID={`dev-milestone-${day}`}
               />
             ))}
+            {devTools.testError ? (
+              <Button
+                variant="ghost"
+                label={copy.devTestError}
+                onPress={devTools.testError}
+                testID="dev-test-error"
+              />
+            ) : null}
+            {devTools.testCrash ? (
+              <Button
+                variant="ghost"
+                label={copy.devTestCrash}
+                onPress={devTools.testCrash}
+                testID="dev-test-crash"
+              />
+            ) : null}
             {devTools.lock ? (
               <Button
                 variant="ghost"

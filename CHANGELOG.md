@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.0 — M9 Polish + QA (2026-11-27)
+
+### Added
+
+- Root error screen ("Something went wrong", Try again) shown by Expo Router when a screen throws; the error goes to Crashlytics (if crash data is on).
+- Today: an offer to get a reminder before a free trial ends when notifications are off ("Remind me" / "No thanks"). It asks for permission, or opens Android settings when Android will not ask again.
+- Entrance animation for Today's cards and a pop for "Task done" (off with reduced motion); haptics on tab changes, switches and the reminder time stepper.
+- Developer tools (dev builds): "Send a test error" and "Trigger a test crash" to check Crashlytics.
+- `RELEASE_CHECKLIST.md`; `docs/setup/android-qa-test.md` (small phone, large text, TalkBack, offline, interruptions, Crashlytics).
+- Tests: accessibility audit of every screen and quiz step (and of the audit itself), contrast of every colour pair for both themes, a smoke matrix over seven app states that scans every tab for "NaN", "undefined", "null" and unfilled placeholders, error screen, safe link opening, resilient storage, the trial-reminder offer.
+
+### Changed
+
+- Links, mail and system settings open through one safe helper: a phone with no email app shows "No email app found" instead of an unhandled error.
+- Storage can no longer crash startup: an unopenable database is deleted and recreated (reported), then falls back to memory; key-value storage falls back to memory. Early failures are reported once analytics is ready.
+- Release `AndroidManifest` verified in M7 and M8; layout verified at 360 × 640 and 320 × 568 (see PLAN.md).
+
 ## 0.8.0 — M8 Legal + store prep (2026-11-27)
 
 ### Added

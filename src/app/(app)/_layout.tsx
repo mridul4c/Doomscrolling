@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEntitlement } from '@/core/entitlement';
+import { openUrl } from '@/core/linking/openUrl';
 import { BillingIssueBanner } from '@/core/paywall';
 import { useTheme } from '@/core/theme';
 import { subscriptionNoticeCopy } from '@/product/config/paywallCopy';
@@ -25,7 +26,7 @@ export default function AppLayout() {
           <BillingIssueBanner
             body={subscriptionNoticeCopy.graceBody}
             actionLabel={subscriptionNoticeCopy.graceAction}
-            onAction={() => void Linking.openURL(manageSubscriptionUrl(managementUrl))}
+            onAction={() => void openUrl(manageSubscriptionUrl(managementUrl))}
           />
         </View>
       ) : null}

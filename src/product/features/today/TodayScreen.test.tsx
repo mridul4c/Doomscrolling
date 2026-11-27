@@ -183,3 +183,32 @@ describe('TodayScreen: developer tools', () => {
     expect(screen.queryByTestId('dev-lock')).toBeNull(); // only when a lock handler exists
   });
 });
+
+describe('TodayScreen: developer tools', () => {
+  it('offer Crashlytics checks that call what they are given', async () => {
+    const testError = jest.fn();
+    const testCrash = jest.fn();
+    const app = createTestApp();
+    await render(
+      app.wrap(
+        <TodayScreen
+          onUrge={jest.fn()}
+          onCheckin={jest.fn()}
+          onMilestone={jest.fn()}
+          devTools={{ nextDay: jest.fn(), resetClock: jest.fn(), testError, testCrash }}
+        />,
+      ),
+    );
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('dev-test-error'));
+    await fireEvent.press(screen.getByTestId('dev-test-crash'));
+    expect(testError).toHaveBeenCalledTimes(1);
+    expect(testCrash).toHaveBeenCalledTimes(1);
+  });
+
+  it('are absent without devTools (release builds)', async () => {
+    await renderToday();
+    expect(screen.queryByTestId('dev-tools')).toBeNull();
+    expect(screen.queryByTestId('dev-test-crash')).toBeNull();
+  });
+});

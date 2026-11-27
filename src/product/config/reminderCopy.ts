@@ -12,4 +12,11 @@ export const reminderCopy = {
     title: 'Your free trial ends tomorrow',
     body: 'Your plan renews automatically after that. You can cancel any time in Google Play.',
   },
+  /** Offered on Today during a free trial when notifications are off. */
+  trialPrompt: {
+    title: 'Get a reminder before your trial ends',
+    body: 'We send one notification the day before, so you can decide in your own time.',
+    action: 'Remind me',
+    dismiss: 'No thanks',
+  },
 } as const;

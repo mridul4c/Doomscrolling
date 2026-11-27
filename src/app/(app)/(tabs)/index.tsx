@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
 
+import { recordError } from '@/core/analytics';
+
 import { advanceDevDays, resetDevClock } from '@/product/clock';
 import { TodayScreen } from '@/product/features/today/TodayScreen';
 import { purchases } from '@/product/purchases';
@@ -22,6 +24,14 @@ export default function Today() {
               nextDay: () => advanceDevDays(1),
               resetClock: resetDevClock,
               lock: purchases.devControls?.revoke,
+              testError: () =>
+                recordError(new Error('QuitScroll test error (handled)'), 'dev-test'),
+              testCrash: () => {
+                // Thrown outside React so it is a real unhandled error, reported as a fatal crash.
+                setTimeout(() => {
+                  throw new Error('QuitScroll test crash (unhandled)');
+                }, 100);
+              },
               milestone: (day) =>
                 router.push({
                   pathname: '/milestone/[day]',

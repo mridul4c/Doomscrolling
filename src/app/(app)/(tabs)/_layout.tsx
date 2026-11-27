@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
+import { haptics } from '@/core/haptics';
 import { useTheme } from '@/core/theme';
 import { appCopy } from '@/product/config/appCopy';
 import { TabIcon, type TabIconName } from '@/product/features/tabs/TabIcon';
@@ -14,6 +15,7 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   return (
     <Tabs
+      screenListeners={{ tabPress: () => haptics.select() }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.accent,

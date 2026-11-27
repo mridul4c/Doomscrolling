@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { haptics } from '../haptics';
 import { formatClock, stepClock, clockToMinutes, type ClockTime } from '../time';
 import { useTheme } from '../theme/theme';
 import { Text } from './Text';
@@ -46,7 +47,10 @@ export function TimeStepper({
       accessibilityLabel={`${label}: ${a11y}`}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
       testID={id}
       hitSlop={4}
       style={{

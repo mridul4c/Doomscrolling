@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState } from 'react-native';
 
 import { useEntitlement } from '@/core/entitlement';
+import { openAppSettings } from '@/core/linking/openUrl';
 import { createStore, useStore } from '@/core/state/store';
 import type { ClockTime } from '@/core/time';
 
@@ -21,6 +22,7 @@ const UNSUPPORTED = createStore<ReminderState>({
   },
   permission: null,
   supported: false,
+  trialPromptDismissed: false,
 });
 
 export function RemindersProvider({
@@ -54,7 +56,10 @@ export function useReminders() {
     blocked: state.permission?.status === 'denied' && state.permission.canAskAgain === false,
     setEnabled: (enabled: boolean) => service?.setEnabled(enabled) ?? Promise.resolve(false),
     setTime: (which: 'morning' | 'evening', time: ClockTime) => service?.setTime(which, time),
-    openSystemSettings: () => void Linking.openSettings(),
+    openSystemSettings: () => void openAppSettings(),
+    /** Asks for the system permission; 'blocked' means only Android's settings can allow it now. */
+    requestPermission: () => service?.requestPermission() ?? Promise.resolve('denied' as const),
+    dismissTrialPrompt: () => service?.dismissTrialPrompt(),
   };
 }
 

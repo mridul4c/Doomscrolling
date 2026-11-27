@@ -1,4 +1,6 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
+
+import { openUrl } from '../linking/openUrl';
 
 import { useTheme } from '../theme/theme';
 import { Button } from '../ui/Button';
@@ -22,7 +24,7 @@ function Inline({ content }: { content: LegalInline[] }) {
               color="accent"
               accessibilityRole="link"
               style={{ ...BODY, textDecorationLine: 'underline' }}
-              onPress={() => void Linking.openURL(href)}
+              onPress={() => void openUrl(href)}
             >
               {span.text}
             </Text>

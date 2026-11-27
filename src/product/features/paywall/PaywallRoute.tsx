@@ -1,9 +1,9 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Linking } from 'react-native';
 
 import { fillTemplate } from '@/core/config';
 import { useEntitlement } from '@/core/entitlement';
+import { openUrl } from '@/core/linking/openUrl';
 import { useOnboardingState } from '@/core/onboarding';
 import { PaywallScreen, usePaywall, type PaywallContext } from '@/core/paywall';
 import { brand } from '@/product/config/brand';
@@ -63,9 +63,7 @@ export function PaywallRoute() {
       context={context}
       renderHeadline={(remote) => fillTemplate(remote ?? paywallHeadlines[context], { hours })}
       onOpenLegal={(kind) => router.push({ pathname: '/legal/[kind]', params: { kind } })}
-      onManageSubscription={() =>
-        void Linking.openURL(manageSubscriptionUrl(entitlement.managementUrl))
-      }
+      onManageSubscription={() => void openUrl(manageSubscriptionUrl(entitlement.managementUrl))}
     />
   );
 }

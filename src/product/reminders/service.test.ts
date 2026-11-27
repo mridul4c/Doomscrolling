@@ -233,3 +233,61 @@ describe('reminder service: times and permission', () => {
     expect(phone.scheduled.has('other')).toBe(true);
   });
 });
+
+describe('reminder service: free-trial reminder offer', () => {
+  it('asks the system and reports granted, tagged as the trial offer', async () => {
+    const { service, phone, events } = setup({ status: 'undetermined' });
+    expect(await service.requestPermission()).toBe('granted');
+    expect(phone.calls.requestPermission).toHaveBeenCalledTimes(1);
+    expect(events).toContainEqual(['notification_permission', { granted: true, source: 'trial' }]);
+    expect(service.store.get().permission?.status).toBe('granted');
+  });
+
+  it('does not change the daily reminder choice', async () => {
+    const { service } = setup({ status: 'undetermined' });
+    await service.setEnabled(false);
+    await service.requestPermission();
+    expect(service.store.get().prefs.enabled).toBe(false);
+  });
+
+  it('is granted at once, without a prompt, when permission already exists', async () => {
+    const { service, phone } = setup({ status: 'granted' });
+    expect(await service.requestPermission()).toBe('granted');
+    expect(phone.calls.requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('says "blocked" when Android will not ask again, without prompting', async () => {
+    const { service, phone } = setup({ status: 'denied', canAskAgain: false });
+    expect(await service.requestPermission()).toBe('blocked');
+    expect(phone.calls.requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('says "denied" when the user refuses and can be asked again, "blocked" when they cannot', async () => {
+    const first = setup({ status: 'undetermined' });
+    first.phone.promptAnswer = { status: 'denied', canAskAgain: true };
+    expect(await first.service.requestPermission()).toBe('denied');
+
+    const second = setup({ status: 'undetermined' });
+    second.phone.promptAnswer = { status: 'denied', canAskAgain: false };
+    expect(await second.service.requestPermission()).toBe('blocked');
+  });
+
+  it('is "denied" where notifications are not supported', async () => {
+    const service = createReminderService({ client: null, kv: createMemoryKv() });
+    expect(await service.requestPermission()).toBe('denied');
+  });
+
+  it('remembers "No thanks", across launches, until everything is deleted', async () => {
+    const { service, kv } = setup();
+    expect(service.store.get().trialPromptDismissed).toBe(false);
+    service.dismissTrialPrompt();
+    expect(service.store.get().trialPromptDismissed).toBe(true);
+
+    const next = createReminderService({ client: null, kv });
+    expect(next.store.get().trialPromptDismissed).toBe(true);
+
+    await service.reset();
+    expect(service.store.get().trialPromptDismissed).toBe(false);
+    expect(kv.get('reminders:trial-prompt')).toBeNull();
+  });
+});

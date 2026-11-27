@@ -7,6 +7,7 @@ import { fillTemplate } from '@/core/config';
 import { haptics } from '@/core/haptics';
 import { useTheme } from '@/core/theme';
 import { Button, Screen, Text, TimeStepper } from '@/core/ui';
+import { brand } from '@/product/config/brand';
 import { REMINDER_RANGES, REMINDER_STEP_MINUTES } from '@/product/config/reminders';
 import { settingsCopy } from '@/product/config/settingsCopy';
 import { useAppData } from '@/product/data/context';
@@ -23,7 +24,8 @@ export type SettingsScreenProps = {
   analyticsEnabled: boolean;
   onAnalyticsChange: (enabled: boolean) => void;
   onOpenLegal: (kind: 'terms' | 'privacy') => void;
-  onContact: () => void;
+  /** Opens the mail app; resolves false when the phone has none. */
+  onContact: () => Promise<boolean> | void;
   onManageSubscription: () => void;
   onRestore: () => Promise<RestoreResult>;
   /** Wipes everything and returns to onboarding. The screen unmounts when it succeeds. */
@@ -51,6 +53,7 @@ export function SettingsScreen({
   const [restore, setRestore] = useState<'idle' | 'busy' | RestoreResult>('idle');
   const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [contactFailed, setContactFailed] = useState(false);
   const use24Hour = uses24HourClock();
 
   const doRestore = async () => {
@@ -60,6 +63,10 @@ export function SettingsScreen({
     } catch {
       setRestore('failed');
     }
+  };
+
+  const doContact = async () => {
+    setContactFailed((await onContact()) === false);
   };
 
   const doReset = () => {
@@ -114,7 +121,10 @@ export function SettingsScreen({
               </View>
               <Switch
                 value={reminders.on}
-                onValueChange={(next) => void reminders.setEnabled(next)}
+                onValueChange={(next) => {
+                  haptics.select();
+                  void reminders.setEnabled(next);
+                }}
                 accessibilityLabel={copy.reminders.toggle}
                 testID="reminders-switch"
               />
@@ -244,7 +254,10 @@ export function SettingsScreen({
             </View>
             <Switch
               value={analyticsEnabled}
-              onValueChange={onAnalyticsChange}
+              onValueChange={(next) => {
+                haptics.select();
+                onAnalyticsChange(next);
+              }}
               accessibilityLabel={copy.privacy.analytics}
               testID="analytics-switch"
             />
@@ -267,9 +280,14 @@ export function SettingsScreen({
           <Button
             variant="ghost"
             label={copy.about.contact}
-            onPress={onContact}
+            onPress={() => void doContact()}
             testID="contact-us"
           />
+          {contactFailed ? (
+            <Text variant="caption" color="warning" testID="contact-failed">
+              {fillTemplate(copy.about.contactFailed, { email: brand.supportEmail })}
+            </Text>
+          ) : null}
           <Text variant="caption" color="textMuted" testID="app-version">
             {fillTemplate(copy.about.version, { version })}
           </Text>

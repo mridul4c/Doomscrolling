@@ -1,9 +1,9 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Linking } from 'react-native';
 
 import { resetAnalytics, track, useAnalyticsConsent } from '@/core/analytics';
 import { useEntitlement } from '@/core/entitlement';
+import { openUrl } from '@/core/linking/openUrl';
 import { resetOnboarding } from '@/core/onboarding';
 import { analyticsConsent } from '@/product/analytics/consent';
 import { brand } from '@/product/config/brand';
@@ -37,10 +37,8 @@ export function SettingsRoute() {
       onAnalyticsChange={analyticsConsent.set}
       version={Constants.expoConfig?.version ?? ''}
       onOpenLegal={(kind) => router.push({ pathname: '/legal/[kind]', params: { kind } })}
-      onContact={() => void Linking.openURL(`mailto:${brand.supportEmail}`)}
-      onManageSubscription={() =>
-        void Linking.openURL(manageSubscriptionUrl(entitlement.managementUrl))
-      }
+      onContact={() => openUrl(`mailto:${brand.supportEmail}`)}
+      onManageSubscription={() => void openUrl(manageSubscriptionUrl(entitlement.managementUrl))}
       onRestore={() => restore((e) => purchases.source.apply(e))}
       onDeleteAll={() =>
         deleteAllData({
