@@ -1,0 +1,263 @@
+# PLAN.md — [APP_NAME] ("Quit Doomscrolling")
+
+Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2026-11-27
+
+## 0. Status
+
+| M | Milestone | Status |
+|---|-----------|--------|
+| — | Plan | **Awaiting approval** |
+| 1 | Foundation | Not started |
+| 2 | Onboarding quiz | Not started |
+| 3 | Share cards | Not started |
+| 4 | Paywall (RevenueCat) | Not started |
+| 5 | Core app | Not started |
+| 6 | Android screen time | Not started |
+| 7 | Notifications + settings | Not started |
+| 8 | Legal + store prep | Not started |
+| 9 | Polish + QA | Not started |
+| 10 | Release build | Not started |
+
+Working agreement: after each milestone I run it, test it, summarise, update this table + `CHANGELOG.md`, and stop for your go-ahead.
+
+---
+
+## 1. Decisions I need from you
+
+**Blocking M1 (answer before I start):**
+
+1. **App name + Android package ID.** `applicationId` is permanent after the first Play upload. Default: working ID `com.uppercrustlabs.quitscroll`, name stays `[APP_NAME]` until you pick one. Renaming is cheap until first upload.
+2. **How Android dev builds get made.** This container has Node 22 but **no Android SDK/adb**, so I can't produce or run an APK here. I can verify everything except on-device behaviour (tsc, lint, Jest, `expo prebuild`, `expo export`). Options: (a) **EAS Build** — Expo account; free tier has queue limits, paid plans exist, so I need your OK as a paid-service question; (b) you build locally with Android Studio. Default: (a) free tier for dev builds, you install on your phone.
+3. **Firebase project + `google-services.json`** for the package ID above. Without it the Android Gradle build fails. Default: M1 wires Firebase behind a build flag; a console/no-op analytics provider runs until you supply the file.
+
+**Needed later (defaults apply if you don't answer):**
+
+4. **Folder naming.** Expo Router requires its routes in `app/`. Default: `src/app/` = routes only (thin), `src/core/` = reusable template, `src/product/` = app-specific code (quiz config, plan, Today, Progress, Urge). This reads "app-specific code" in your brief as `product/`.
+5. **Under-18 users.** Brief says adult audience. Default: age question includes "Under 18" → polite exit screen, no data kept. Play target-audience form set to 18+.
+6. **Analytics vs "screen time never leaves the device".** `result_viewed(years)` is derived from screen time. Default: for the *measured* path, send only `source: "measured"` and no years value; for self-reported, send years rounded into 2-year buckets. Per-app usage and daily totals are never sent.
+7. **Consent for UK/EEA analytics.** Firebase Analytics generally needs consent under UK GDPR/PECR. Default: region-gated consent screen in `core/` (via `expo-localization`); analytics off until accepted in those regions. India/US/CA/AU: on, disclosed in policy.
+8. **Android Auto Backup.** On by default; it would copy the local DB to the user's Google Drive and weaken the "local only" statement. Default: `allowBackup=false` (trade-off: streak lost on phone migration).
+9. **Onboarding A/B without a release.** Bundled config satisfies "no code changes". Delivering variants remotely needs Firebase Remote Config (new dependency). Default: bundled config + an `ExperimentProvider` interface; add Remote Config later if you want it.
+10. **Target, score and streak definitions** (§3.3) are my proposals — please read and amend.
+11. **Play account type.** Organisation accounts skip the closed-testing gate (new personal accounts need 12 testers for 14 days before production). Org accounts need a D-U-N-S number. Which do you have?
+12. **Where to host privacy/terms pages.** Default: static HTML under `uppercrustlabs.com/<app>/…` if you own it, else GitHub Pages (free).
+13. **Prices.** Not in code. You set weekly/annual/exit-offer prices in Play Console (India has its own price points). Default highlighted plan: weekly with trial, via RC offering metadata `default_package`; flip without a release.
+
+---
+
+## 2. Architecture
+
+### 2.1 Layout
+
+```
+src/
+  app/                 # Expo Router routes: (onboarding) (paywall) (app) groups — wiring only
+  core/                # reusable template; imports nothing from product/ or app/
+    onboarding/        # flow engine, step types, progress bar, transitions, haptics
+    paywall/           # offerings, plan cards, timeline, exit offer, restore
+    entitlement/       # useEntitlement(), RC wrapper
+    analytics/         # typed track(), providers (firebase | console | noop)
+    legal/             # privacy/terms screens rendered from markdown
+    share/             # share-card engine (view-shot + share sheet)
+    storage/           # SQLite wrapper, migrations, kv
+    theme/             # tokens.ts (single file), ThemeProvider
+    config/            # config types + loader + experiment interface
+  product/             # app-specific
+    config/            # quiz.ts, plan.ts, copy.ts, calc.ts constants, brand.ts
+    domain/            # years calc, plan personaliser, phone score, streaks (pure, tested)
+    features/          # today, plan, urge, progress, checkin, settings
+modules/usage-stats/   # local Expo module (Kotlin) — UsageStatsManager
+legal/                 # markdown sources → in-app screens + hosted HTML
+store/                 # data-safety.md, listing.md
+```
+
+### 2.2 Core / product boundary
+- ESLint `no-restricted-imports` blocks `core → product|app` imports. CI-style check in `npm run lint`.
+- `core/onboarding` ships generic step types (`hook`, `single`, `multi`, `slider`, `scale`, `analyzing`, `permission`, `custom`). Product registers custom renderers (`result`, `planPreview`, `shareResult`) through a step registry.
+- Theme: `core/theme/tokens.ts` is the one theme file (colours, type, spacing, radii). Product overrides only through `product/config/brand.ts` (accent, name, font family).
+
+### 2.3 Config system
+- Quiz, copy, plan tasks and constants are typed TS objects with JSON-serialisable shape. Steps have stable `id`s; order is an array; optional `showIf` (e.g. hide "Check my real number" off-Android).
+- Variants: `config.onboarding.variants = { control: [...ids], b: [...ids] }`. Sticky assignment stored locally, sent as a user property.
+- Jest "config integrity" tests: unique ids, every option has copy, plan has exactly 30 days, all referenced step ids exist.
+- **Copy lint test**: scans all copy/config strings for banned terms (addiction, treat/treatment, cure, therapy, disorder, diagnose, anxiety, depression, mental health…). Fails the build on a hit.
+
+### 2.4 Data
+- `expo-sqlite` only (structured tables + its kv-store for small settings). No MMKV: one fewer native dependency.
+- Tables: `answers`, `plan_state`, `task_completions`, `urges`, `usage_daily` (date, package, ms), `checkins` (manual hours), `settings`. Versioned migrations.
+- Dates stored as local `YYYY-MM-DD` strings (DST/timezone safe). Delete-all wipes DB, cancels notifications, resets analytics instance.
+
+### 2.5 Analytics
+- `track<K extends keyof EventMap>(name: K, props: EventMap[K])`. Core events typed in `core/analytics`; product events extend via declaration merging.
+- Providers: Firebase, Console (dev), Noop (tests). Swap in one place.
+- Firebase: disable advertising-ID collection (smaller Data safety footprint). Mind limits: 40-char names, 25 params.
+- Funnel design: `onboarding_step_viewed {step_id, step_index, variant}` on each screen; `paywall_viewed {variant}`; `plan_selected {package_id}`; etc., exactly as your list in §6.
+
+### 2.6 Entitlement and gating
+- Single `useEntitlement()` → `{ status: loading | active | trial | grace | billing_issue | expired | none, isEntitled, expiresAt, willRenew }`.
+- Expo Router `Stack.Protected` guards: not onboarded → `(onboarding)`; onboarded and not entitled → `(paywall)`; entitled → `(app)`.
+- `loading` shows splash (never flash the paywall at an entitled user). Offline uses RC's cached CustomerInfo; offline with nothing cached → blocking "connect to verify" screen with retry + restore.
+
+---
+
+## 3. Key logic
+
+### 3.1 Shock calculation (pure, tested; constants in `product/config/calc.ts`)
+```
+LIFE_EXPECTANCY = 80
+AGE_MIDPOINTS   = { "18-24": 21, "25-34": 29.5, "35-44": 39.5, "45-54": 49.5, "55-64": 59.5, "65+": 70 }
+remaining_years = max(MIN_REMAINING_YEARS, LIFE_EXPECTANCY − age_midpoint)   // MIN = 5, guards 65+/config edits
+years_on_phone  = daily_hours × remaining_years / 24
+days_per_year   = daily_hours × 365 / 24
+```
+- Slider caps at 12 ("12+"). Rounded to 1 decimal for display; unit tests cover boundaries, every age bucket, and 0/12+ hours.
+- Per-goal equivalents: `goalEquivalents` config (hours-per-unit + copy template per "time back" choice, e.g. languages ≈ 600 h each). Wording is "enough time to…", with a small-print line: *"Estimate from your answers and an 80-year life expectancy."* Constants flagged as approximations so copy stays defensible.
+- Note: the formula uses all 24 h of a day (share of remaining life), not waking hours. I implement exactly as specified.
+
+### 3.2 Plan personalisation
+- 30 task templates, each tagged (`goal`, `scrollWindow`, `apps`, `commitment`, `timeBack`, `difficulty`). A deterministic selector fills each day slot from candidates by tag match score, with difficulty ramped by commitment level. "Replace one scroll session with a step from your goal" is parameterised by goal/time-back (e.g. fitness → "10-minute walk").
+- Same input → same plan (unit-tested snapshots).
+
+### 3.3 Target, score, streak (**proposals — please confirm**)
+- **Baseline** = measured 7-day average (if usage access granted) else self-reported hours.
+- **Day-30 target** = baseline × (1 − reduction); reduction by commitment: casual 25%, serious 40%, all-in 55% (config). Daily target glides linearly. Projected chart + "win back X hours a week" = (baseline − day-30 target) × 7.
+- **Phone score (0–100)**: ≤ target → 100; at baseline → 50; ≥ 1.5× baseline → 0; piecewise linear. Live through the day (usage so far vs. target); the day's final value is stored at rollover.
+- **Hours won back** = Σ max(0, baseline − actual) over completed days.
+- **Streak**: a day counts when that day's task is marked complete (works for tracked and manual users). Longest streak stored. Plan day N unlocks on calendar day N; missed days stay missed.
+
+### 3.4 Android usage stats (M6)
+- Local Expo module (Kotlin) exposing `hasAccess()`, `openAccessSettings()`, `getDailyUsage(from, to, packages[])`, `getInstalledTargets()`.
+- Aggregate from `queryEvents` (foreground/background pairs) per day rather than `INTERVAL_DAILY` buckets, which are coarse and day-boundary-unreliable. Android retains only a few days of history, so baseline reads at grant time and persists to `usage_daily`.
+- Package visibility: declare `<queries>` for the specific apps in the quiz, **not** `QUERY_ALL_PACKAGES` (needs a Play declaration).
+- Deep link `ACTION_USAGE_ACCESS_SETTINGS`, with fallback to generic settings on OEMs that lack it. Re-check on app resume.
+- Denied/skipped → manual daily check-in (hours slider) feeds the same `usage_daily`/`checkins` pipeline.
+- No Accessibility Service, no overlay permission, no foreground service in v1.
+
+### 3.5 Paywall design — **recommendation: custom paywall driven by RevenueCat offerings**
+- Why:
+  - Hard-gate flow, hardware-back handling, exit-offer sequencing and per-step analytics need full control.
+  - RC Experiments swap *offerings*, so price/package A/B works with any UI.
+  - Offering `metadata` JSON carries remote copy, benefit lines and `default_package`.
+  - No extra dependency; it becomes a reusable `core/paywall`.
+- Cost: no RC visual editor. RC Paywalls (`react-native-purchases-ui`) can inject custom variables, so personalisation alone isn't the deciding factor. Reconsider if non-engineers should edit layouts; it would be a new dependency needing your approval.
+- Contents: personalised headline, 3–4 benefits, trial timeline (Today / Day 2 reminder / Day 3 ends), social-proof placeholder, weekly + annual cards (annual saving computed from live prices), restore, terms/privacy links, price/renewal/cancel disclosure under the CTA (Play subscription-disclosure requirement).
+- Exit offer: Android back/swipe on the paywall → modal with a **separate RC offering** (`exit_offer`, id configurable) → on dismiss return to paywall; shown once per paywall session. Still locked without purchase.
+- Lifecycle: pending (cash/delayed payment in India), user-cancelled, errors, already-owned, restore, expired, grace period, billing-issue banner. Offerings fail to load → retry state; no hard-coded prices.
+- Pre-Play-products: code against RC's test/mock path; real billing can only be proven via Play internal testing + license testers.
+
+---
+
+## 4. Milestones
+
+**M1 — Foundation**
+- Scope: Expo (latest stable SDK at start) + TS + Router, `expo-dev-client`, prebuild; layout §2.1; theme tokens; route groups with placeholder screens; analytics wrapper + Console provider (+ Firebase behind flag); config loader; ESLint/Prettier/Jest/RNTL; boundary lint rule; `CHANGELOG.md`.
+- Verify here: tsc, lint, Jest, `expo prebuild`, `expo export`. On device: you install the dev build.
+- Needs from you: decisions 1–3.
+
+**M2 — Onboarding quiz**
+- Scope: 16 screens (hook, 9 questions, analysing, result, share-card slot, plan preview, notification explainer, paywall slot), progress bar, Reanimated transitions, haptics, answer persistence + resume after kill, `calc.ts` with tests, analysing screen (3–5 s, ticking checklist), result screen with big-number styling.
+- Tests: calc, config integrity, copy lint, RNTL for select/multi/slider steps and resume.
+- Needs: Lottie assets (or I use placeholders), decisions 5–6.
+
+**M3 — Share cards**
+- Scope: `core/share` engine; fixed-size offscreen render (1080×1920 story + 1080×1080 square), result card, milestone card (7/14/30), share sheet, `result_shared` / `milestone_shared` events.
+- Risks handled: font loading before capture, Android view-shot quirks, temp-file cleanup.
+- Needs: logo/wordmark, decision on `expo-sharing`.
+
+**M4 — Paywall**
+- Scope: RC configure + offerings, paywall (§3.5), exit offer, `useEntitlement()`, guards, restore, lifecycle states, all paywall analytics events.
+- Tests: RNTL with mocked `react-native-purchases` for each state; guard routing tests.
+- Needs: Play app + subscription products, RC project, license testers, internal test track (step-by-step instructions when we get here).
+
+**M5 — Core app**
+- Scope: Today (score, task, streak, minutes saved), 30-day plan screen, urge button (60 s breathing/redirect, logs `urge_logged`), Progress (weekly chart vs baseline via `react-native-svg`, hours won, longest streak, urges resisted), manual check-in, milestone-card triggers.
+- Tests: score, streak (DST/day rollover), hours-won, plan selector.
+
+**M6 — Android screen time**
+- Scope: Kotlin module (§3.4), explainer + deep-link flow, per-app daily tracking for the picked apps, fallback, `usage_access_granted/denied`, "Check my real number" in onboarding wired to it.
+- Tests: JS layer with mocked module; module logic reviewed against multiple OEM behaviours. Real verification on your device(s); I'll provide a short manual test script.
+
+**M7 — Notifications + settings**
+- Scope: explainer then permission (Android 13+ `POST_NOTIFICATIONS`); daily task reminder at a chosen time + evening check-in (max 2/day). Local notifications can't compute content at fire time, so I schedule the next 7 days with each day's task title and reschedule on app open. Inexact schedules only (no `SCHEDULE_EXACT_ALARM`, which Play restricts).
+- Settings: manage subscription (Play deep link), restore, notification times, reset plan, privacy, terms, contact, delete all data (does **not** cancel a subscription; the screen says so and links to Play).
+
+**M8 — Legal + store prep**
+- Scope: `legal/privacy.md`, `legal/terms.md` → in-app screens + hosted HTML from one source. Coverage: local-only data, analytics, RevenueCat, Google Play Billing, auto-renewal and cancellation, India DPDP + grievance officer (Rashmi Chatterjee), UK/EU GDPR, CCPA, Australian Privacy Act, PIPEDA; Kolkata jurisdiction.
+- `store/data-safety.md` (draft answers), `store/listing.md` (short, full, 8 screenshot concepts leading with the shock result), content-rating and target-audience notes, category choice (Productivity/Lifestyle rather than Health & Fitness, to avoid health-app declarations — confirm).
+- Caveat: Kolkata-courts clauses do not override mandatory consumer law in AU/UK/EU/CA. **Have a lawyer review** before publishing; I'm drafting, not giving legal advice.
+
+**M9 — Polish + QA**
+- Scope: animations, haptics, empty/offline states, 5.5" no-scroll audit on every onboarding screen, accessibility labels and contrast, Crashlytics verified, `RELEASE_CHECKLIST.md`.
+
+**M10 — Release build**
+- Scope: `eas.json` (development / preview / production), `app.config.ts` versioning (`appVersionSource: remote`, auto-increment), signed AAB via EAS-managed upload key + Play App Signing, EAS Submit to internal track.
+- Needs: Play service-account JSON, final assets, your go on the paid-service question (EAS).
+
+---
+
+## 5. Dependencies
+
+**From your brief:** expo, expo-router, react-native, typescript, react-native-purchases, expo-sqlite, @react-native-firebase (app, analytics, crashlytics), expo-notifications, react-native-view-shot, react-native-reanimated, lottie-react-native, ESLint, Prettier, Jest, React Native Testing Library. Implied: `expo-dev-client`, `jest-expo`, `eslint-config-expo`.
+
+**Not in your brief — I'll add only on your OK (all free/OSS):**
+- `expo-sharing` — Android share sheet for image files (RN's `Share` can't send images on Android)
+- `react-native-svg` — charts and card graphics
+- `expo-haptics` — brief requires haptics
+- `expo-localization` — region for consent gating and number formats
+- `expo-build-properties` — Android config (`allowBackup`, SDK levels)
+- `expo-web-browser` — open hosted legal pages
+- `expo-application` — version in Settings
+- `expo-font` + one `@expo-google-fonts/*` family — typography
+- Optional later: Firebase Remote Config
+
+**Services:** RevenueCat (you listed it; confirm current pricing tiers), Firebase Analytics/Crashlytics (free), Play Console ($25 one-time), EAS Build (free tier / paid), domain or GitHub Pages for legal pages.
+
+---
+
+## 6. Risks
+
+| Risk | Mitigation |
+|------|------------|
+| Can't build/run Android here | EAS or your machine; I verify all non-device logic; manual test scripts for device-only steps |
+| Play subscription policy (hard paywall) | Clear price/period/trial/renewal text near CTA, working restore, cancel instructions, no misleading UI |
+| Health-claim / "years of life" copy | "Estimate" small print, copy-lint test, no medical vocabulary, non-health category |
+| "Screen time never leaves device" vs analytics/backup/RC | Decisions 6 and 8; Data safety and policy scoped precisely |
+| UK/EEA analytics consent | Decision 7 |
+| Minors | Decision 5 |
+| UsageStats OEM variance and accuracy | Events-based aggregation, fallback flow, multi-device manual test |
+| Billing testable only through Play | RC test path first; internal track + license testers at M4 |
+| Reminder reliability on aggressive OEM battery managers | Re-schedule on open; document in Settings help text |
+| Template ambition slowing delivery | Lightweight boundary (lint rule + registry), no premature plugin system |
+| Play account type | Decision 11 |
+
+---
+
+## 7. Outside-the-code setup (step-by-step when each arrives)
+
+- **M1:** Expo account (if EAS), Firebase project + Android app + `google-services.json`.
+- **M4:** Play Console app, subscription products (weekly + 3-day trial offer, annual, exit-offer product), RevenueCat project + Google service credentials + entitlement + offerings (`default`, `exit_offer`), license testers, internal test track.
+- **M8:** hosting for legal pages; Data safety form; content rating; target audience; ads declaration (none).
+- **M10:** Play service-account key for EAS Submit; upload key.
+
+---
+
+## 8. v2 candidate: app blocking (not in v1)
+
+Play requires, at minimum (verify current policy text before committing):
+- **AccessibilityService:** Permissions Declaration Form in Play Console, in-app prominent disclosure with explicit consent (not just the privacy policy), no data use beyond the stated feature, demo video, and the service must not be mis-declared as an accessibility tool.
+- **Overlay (`SYSTEM_ALERT_WINDOW`):** justify as core functionality; consent flow.
+- **Foreground service** (Android 14+): declared service type plus justification.
+- Risk is policy rejection, so v2 starts with a policy review and a lower-risk path (notification-based friction, focus timers) before blocking.
+
+## 9. iOS (later)
+
+- Screen Time access = FamilyControls / DeviceActivity / ManagedSettings. Needs Apple's **entitlement approval** (request via Apple Developer; distribution entitlement is gated). Usage data is only viewable inside a DeviceActivityReport extension; the JS app can't read raw numbers, so the Today score and baseline need a different design (e.g. self-report plus in-extension display).
+- Swift native module + app extension via config plugin; RevenueCat uses StoreKit (same code); App Store subscription disclosure rules; privacy manifest and nutrition labels; no health claims.
+- `core/` stays platform-neutral; Android-only code is isolated in `modules/usage-stats` behind a JS interface.
+
+## 10. Assets I need from you
+
+- App name, logo/wordmark, accent colour preference (default: deep navy + one electric accent), app icon + adaptive icon
+- Lottie files for hook/analysing (placeholders used until supplied), social-proof copy and real numbers when available
+- Store screenshots (I'll produce device frames from real screens), feature graphic (1024×500)
+- Domain/hosting for legal pages, support email confirmation (contact@uppercrustlabs.com)
