@@ -30,6 +30,11 @@ function loadConfig(env: Record<string, string | undefined>): ExpoConfig {
 
 describe('app.config', () => {
   const none = path.join(os.tmpdir(), 'definitely-not-here.json');
+  const firebaseFile = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'gs-all-')),
+    'google-services.json',
+  );
+  fs.writeFileSync(firebaseFile, '{}');
 
   it('uses the agreed package id and keeps the brand background in sync with the theme', () => {
     const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
@@ -61,6 +66,97 @@ describe('app.config', () => {
     );
   });
 
+  describe('production builds', () => {
+    const present = (() => {
+      const file = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'gs-prod-')),
+        'google-services.json',
+      );
+      fs.writeFileSync(file, '{}');
+      return file;
+    })();
+    const complete = {
+      APP_VARIANT: 'production',
+      REVENUECAT_ANDROID_API_KEY: 'goog_abc',
+      GOOGLE_SERVICES_JSON: present,
+    };
+
+    it('build when the store key and the Firebase file are both there', () => {
+      const config = loadConfig(complete);
+      expect(config.extra?.appVariant).toBe('production');
+      expect(config.extra?.revenueCatApiKey).toBe('goog_abc');
+      expect(config.extra?.firebaseEnabled).toBe(true);
+    });
+
+    it('fail loudly without the RevenueCat key', () => {
+      expect(() =>
+        loadConfig({
+          ...complete,
+          REVENUECAT_ANDROID_API_KEY: undefined,
+          REVENUECAT_TEST_STORE_KEY: 'test_x',
+        }),
+      ).toThrow(/REVENUECAT_ANDROID_API_KEY/);
+    });
+
+    it('fail loudly without the Firebase file', () => {
+      expect(() => loadConfig({ ...complete, GOOGLE_SERVICES_JSON: none })).toThrow(
+        /GOOGLE_SERVICES_JSON/,
+      );
+    });
+
+    it('say where to fix it', () => {
+      expect(() =>
+        loadConfig({
+          ...complete,
+          REVENUECAT_ANDROID_API_KEY: undefined,
+          GOOGLE_SERVICES_JSON: none,
+        }),
+      ).toThrow(/EAS "production" environment.*RELEASE_CHECKLIST/s);
+    });
+
+    it('are not required for development or preview builds', () => {
+      for (const APP_VARIANT of ['development', 'preview']) {
+        expect(() =>
+          loadConfig({
+            APP_VARIANT,
+            GOOGLE_SERVICES_JSON: none,
+            REVENUECAT_ANDROID_API_KEY: undefined,
+          }),
+        ).not.toThrow();
+      }
+    });
+
+    it('never read the RevenueCat Test Store key', () => {
+      const config = loadConfig({ ...complete, REVENUECAT_TEST_STORE_KEY: 'test_x' });
+      expect(config.extra?.revenueCatApiKey).toBe('goog_abc');
+    });
+  });
+
+  it('is version 1.0.0, the same as package.json, with the version code left to EAS', () => {
+    const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
+    expect(config.version).toBe(
+      JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version,
+    );
+    expect(config.android?.versionCode).toBeUndefined();
+  });
+
+  it('has an EAS profile set up for Play: app bundle, auto-incrementing remote version, draft internal release', () => {
+    const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '../../eas.json'), 'utf8'));
+    expect(eas.cli.appVersionSource).toBe('remote');
+    expect(eas.build.production).toMatchObject({
+      autoIncrement: true,
+      environment: 'production',
+      android: { buildType: 'app-bundle' },
+    });
+    expect(eas.build.production.env.APP_VARIANT).toBe('production');
+    expect(eas.build.preview.android.buildType).toBe('apk');
+    expect(eas.build.preview.env.APP_VARIANT).toBe('preview');
+    expect(eas.submit.production.android).toMatchObject({
+      track: 'internal',
+      releaseStatus: 'draft',
+    });
+  });
+
   it('leaves Firebase out when google-services.json is missing', () => {
     const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
     expect(config.extra?.firebaseEnabled).toBe(false);
@@ -90,7 +186,12 @@ describe('app.config', () => {
 
     it('uses the Google Play key in every build profile', () => {
       for (const APP_VARIANT of ['development', 'preview', 'production']) {
-        const config = loadConfig({ ...base, APP_VARIANT, REVENUECAT_ANDROID_API_KEY: 'goog_abc' });
+        const config = loadConfig({
+          ...base,
+          GOOGLE_SERVICES_JSON: firebaseFile, // a production build also needs this
+          APP_VARIANT,
+          REVENUECAT_ANDROID_API_KEY: 'goog_abc',
+        });
         expect(config.extra?.revenueCatApiKey).toBe('goog_abc');
       }
     });
@@ -98,6 +199,7 @@ describe('app.config', () => {
     it('uses the Test Store key only in development builds', () => {
       const env = {
         ...base,
+        GOOGLE_SERVICES_JSON: firebaseFile,
         REVENUECAT_ANDROID_API_KEY: 'goog_abc',
         REVENUECAT_TEST_STORE_KEY: 'test_xyz',
       };
@@ -115,7 +217,11 @@ describe('app.config', () => {
 
     it('never ships a Test Store key when it is the only key outside development', () => {
       const env = { ...base, REVENUECAT_TEST_STORE_KEY: 'test_xyz' };
-      expect(loadConfig({ ...env, APP_VARIANT: 'production' }).extra?.revenueCatApiKey).toBeNull();
+      expect(loadConfig({ ...env, APP_VARIANT: 'preview' }).extra?.revenueCatApiKey).toBeNull();
+      // and a production build with no real key does not build at all
+      expect(() =>
+        loadConfig({ ...env, GOOGLE_SERVICES_JSON: firebaseFile, APP_VARIANT: 'production' }),
+      ).toThrow(/REVENUECAT_ANDROID_API_KEY/);
     });
   });
 });

@@ -26,12 +26,35 @@ const revenueCatApiKey =
   process.env.REVENUECAT_ANDROID_API_KEY ||
   null;
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+/**
+ * A production build without these would ship an app that can never unlock (no store key) or that
+ * has no crash reporting (no Firebase file). Fail the build loudly instead of finding out in Play.
+ */
+function assertProductionReady(): void {
+  if (APP_VARIANT !== 'production') return;
+  const missing: string[] = [];
+  if (!revenueCatApiKey)
+    missing.push('REVENUECAT_ANDROID_API_KEY (the RevenueCat Google Play key)');
+  if (!firebaseEnabled) missing.push('GOOGLE_SERVICES_JSON (the google-services.json file)');
+  if (missing.length > 0) {
+    throw new Error(
+      `Production build is missing: ${missing.join(' and ')}. ` +
+        'Add them to the EAS "production" environment (see RELEASE_CHECKLIST.md, section 2).',
+    );
+  }
+}
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  assertProductionReady();
+  return buildConfig(config);
+};
+
+const buildConfig = (config: ConfigContext['config']): ExpoConfig => ({
   ...config,
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '0.9.0',
+  version: '1.0.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',

@@ -16,7 +16,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 7 | Notifications + settings | **Done in code — needs a test on your Android phone** |
 | 8 | Legal + store prep | **Done — needs a lawyer's review and your hosting choice** |
 | 9 | Polish + QA | **Done in code — needs your device QA** |
-| 10 | Release build | Not started |
+| 10 | Release build | **Done in code — needs your Expo, Firebase and Play accounts to produce the signed bundle** |
 
 Working agreement: after each milestone I run it, test it, summarise, update this table + `CHANGELOG.md`, and stop for your go-ahead.
 
@@ -259,6 +259,14 @@ days_per_year   = daily_hours × 365 / 24
 **M10 — Release build**
 - Scope: `eas.json` (development / preview / production), `app.config.ts` versioning (`appVersionSource: remote`, auto-increment), signed AAB via EAS-managed upload key + Play App Signing, EAS Submit to internal track.
 - Needs: Play service-account JSON, final assets, your go on the paid-service question (EAS).
+- **Result (2026-11-27):** everything that can be done without your accounts is done and verified. I cannot log in to Expo, sign with your key or reach Play from here, so the signed `.aab` is **not** produced; `docs/setup/release.md` is the step-by-step for that.
+  - **Release configuration:** version **1.0.0** (`app.config.ts` and `package.json` kept equal by a test); the Play version code is left to EAS (`appVersionSource: remote`, `autoIncrement` on the production profile). Profiles: `development` (dev client APK), `preview` (production-like installable APK for testing), `production` (signed app bundle). EAS Submit goes to the **internal** track as a **draft** release, so nothing reaches testers until you press Roll out.
+  - **Guard:** a production build now **refuses to build** without the RevenueCat Google Play key or the Firebase file (an app without the key can never unlock; one without Firebase has no crash reporting). The message names the variable and where to set it. Test Store keys are still ignored outside development. Secrets (`*.keystore`, `credentials.json`, `*service-account*.json`) are git-ignored.
+  - **Verified here with a real release build** (production configuration, a dummy Firebase file and a dummy RevenueCat key, arm64 only): `:app:assembleRelease` succeeds; the APK is 40 MB, **target SDK 36** (Google Play's requirement for new apps since 31 August 2026), min SDK 24, not debuggable, version 1.0.0; the production config is embedded; **27 permissions with none forbidden**; all 31 native libraries (94 LOAD segments) are **16 KB aligned**, as Play requires. The check is now a script, `scripts/check-release-apk.mjs`, which you run on the `preview` APK from EAS; it is unit-tested.
+  - **Store material:** `store/release-notes/en-US.txt` for the first release; the full listing and Data safety drafts are from M8.
+  - **EAS cost:** the free plan is enough to launch (15 Android builds a month, low-priority queue with waits of 90+ minutes at busy times, 45-minute build limit; Expo Submit included). No paid service is needed. Figures from expo.dev/pricing when I checked.
+  - **Not verified (needs you):** the cloud build itself, the EAS-managed upload key and Play App Signing, the first Play upload and review, a real subscription purchase, and everything in `RELEASE_CHECKLIST.md` section 4 on a phone.
+  - **Decisions to confirm:** (1) First release as **1.0.0**. (2) Draft internal release first, promoted by hand. (3) Code shrinking (R8/ProGuard) stays **off**: it is the Expo default and cannot be tested without a phone; turning it on would shrink the app but needs device testing (a later release). (4) There are **no over-the-air updates** (`expo-updates` is not installed): every fix is a Play release. Adding EAS Update would be a new dependency and needs your approval. (5) No CI service is set up; `npm run check` is run by hand before each build.
 
 ---
 

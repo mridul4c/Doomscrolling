@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0 — M10 Release build (2026-11-27)
+
+### Added
+
+- Production guard in `app.config.ts`: a production build stops with a clear message if the RevenueCat Google Play key or the Firebase file is missing.
+- `scripts/check-release-apk.mjs` (and `scripts/apk-report.ts`): checks a built APK for package, version, target API 36, not debuggable, required and forbidden permissions, and 16 KB zip and native-library alignment. Unit-tested.
+- `docs/setup/release.md`: step-by-step from Expo login to Play rollout, with the free-plan limits and a troubleshooting table. `store/release-notes/en-US.txt`.
+- Tests: production-config guard, EAS profiles (app bundle, remote auto-incrementing version, draft internal submit), version equality, APK report parsing and rules, ELF alignment parsing.
+
+### Changed
+
+- Version is 1.0.0.
+- `eas.json`: EAS Submit creates a **draft** release on the internal track.
+- `.gitignore`: keystores, `credentials.json` and service-account keys.
+- `RELEASE_CHECKLIST.md` points at the new guide and script.
+
+### Verified
+
+- A local release build with the production configuration succeeds: 40 MB arm64 APK, target SDK 36, min SDK 24, not debuggable, no forbidden permissions, all 31 native libraries 16 KB aligned.
+
 ## 0.9.0 — M9 Polish + QA (2026-11-27)
 
 ### Added

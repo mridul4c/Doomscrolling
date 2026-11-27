@@ -10,7 +10,7 @@ Work top to bottom. Each item says how to check it. `[ ]` = you (or I, in a mile
 - [ ] `npm run check:legal` says the legal documents are up to date.
 - [ ] The Kotlin tests pass: `cd android && ./gradlew :usage-stats:testDebugUnitTest` (after `npx expo prebuild --platform android`).
 - [ ] Merged **release** manifest permissions are exactly: `INTERNET`, `ACCESS_NETWORK_STATE`, `PACKAGE_USAGE_STATS`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `WAKE_LOCK`, `com.android.vending.BILLING`, plus Google Play services and launcher-badge ones from libraries. None of: `AD_ID`, `ACCESS_ADSERVICES_*`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `SYSTEM_ALERT_WINDOW`, `QUERY_ALL_PACKAGES`, accessibility, storage, foreground-service. Check with `./gradlew :app:processReleaseMainManifest`, then read `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`.
-- [ ] Version bumped in `package.json` and `app.config.ts` (the Play version code is automatic, see section 5).
+- [ ] Version bumped in `package.json` and `app.config.ts`, kept equal (a test checks it; the Play version code is automatic, see section 5).
 - [ ] `CHANGELOG.md` and `PLAN.md` status are current.
 
 ## 2. Accounts and keys
@@ -40,8 +40,11 @@ Run the scripts, in this order, on at least two phones (one Android 13+ and one 
 
 ## 5. Build and submit (M10)
 
-- [ ] `npx eas-cli@latest build --profile production --platform android` produces a signed `.aab` (EAS manages the upload key; Play App Signing is on). Version code auto-increments (`appVersionSource: remote`).
-- [ ] `npx eas-cli@latest submit --profile production --platform android` sends it to the **internal** track (service-account JSON needed: see EAS Submit docs).
+Step-by-step commands and screenshots-level detail: `docs/setup/release.md`.
+
+- [ ] `npx eas-cli@latest build --profile preview --platform android` → `node scripts/check-release-apk.mjs app.apk --version <version>` prints `OK` (package, version, **target API 36**, not debuggable, permissions, 16 KB alignment).
+- [ ] `npx eas-cli@latest build --profile production --platform android` produces a signed `.aab` (EAS manages the upload key; Play App Signing is on). Version code auto-increments (`appVersionSource: remote`). Back up the keystore (`eas credentials`).
+- [ ] `npx eas-cli@latest submit --profile production --platform android` (or a manual upload) creates a **draft** release on the **internal** track; check it in Play Console and press Roll out. Paste `store/release-notes/en-US.txt` as the notes.
 - [ ] Pre-launch report in Play Console shows no crashes or blocking accessibility issues.
 - [ ] Promote internal → closed or production with a **staged rollout** (start at 10–20%).
 

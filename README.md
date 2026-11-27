@@ -36,6 +36,10 @@ src/product/   QuitScroll-specific config and features
 
 `modules/usage-stats` is native (Kotlin). EAS builds need nothing extra. To compile locally, install JDK 17+ and the Android SDK, set `ANDROID_HOME`, run `npx expo prebuild --platform android`, then `cd android && ./gradlew :app:assembleDebug`. The Kotlin unit tests run with `./gradlew :usage-stats:testDebugUnitTest` (no emulator needed). The app falls back to manual check-ins where the module is missing (iOS, web).
 
+## Releasing
+
+Step-by-step (Expo login, keys, signing, Play upload, rollout): `docs/setup/release.md`. Checklist: `RELEASE_CHECKLIST.md`. After a `preview` build, check the APK with `node scripts/check-release-apk.mjs app.apk --version <version>` (needs the Android SDK; Node 22.18+).
+
 ## Legal pages
 
 The privacy policy and terms are written in `legal/*.md` (publisher details in `legal/vars.json`). After editing, run `npm run build:legal` (Node 22.18 or newer): it rewrites the in-app text and the hosted pages in `site/`. See `docs/setup/legal-and-store.md` for review, hosting and Play Console steps, and `store/` for the listing and Data safety drafts.
