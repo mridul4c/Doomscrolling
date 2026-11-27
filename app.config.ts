@@ -31,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '0.7.0',
+  version: '0.8.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',
@@ -57,6 +57,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // Reminders use inexact delivery; exact alarms are a restricted permission on Google Play.
       'android.permission.SCHEDULE_EXACT_ALARM',
       'android.permission.USE_EXACT_ALARM',
+      // No ads: the advertising ID is neither used nor declared (see firebase.json).
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
     ],
     ...(firebaseEnabled ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
   },

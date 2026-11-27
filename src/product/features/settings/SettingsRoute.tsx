@@ -2,9 +2,10 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Linking } from 'react-native';
 
-import { resetAnalytics, track } from '@/core/analytics';
+import { resetAnalytics, track, useAnalyticsConsent } from '@/core/analytics';
 import { useEntitlement } from '@/core/entitlement';
 import { resetOnboarding } from '@/core/onboarding';
+import { analyticsConsent } from '@/product/analytics/consent';
 import { brand } from '@/product/config/brand';
 import { appData } from '@/product/data';
 import { deleteAllData } from '@/product/data/deleteAll';
@@ -28,9 +29,12 @@ async function restore(apply: (entitlement: Parameters<typeof purchases.source.a
 export function SettingsRoute() {
   const router = useRouter();
   const entitlement = useEntitlement();
+  const analyticsEnabled = useAnalyticsConsent(analyticsConsent);
 
   return (
     <SettingsScreen
+      analyticsEnabled={analyticsEnabled}
+      onAnalyticsChange={analyticsConsent.set}
       version={Constants.expoConfig?.version ?? ''}
       onOpenLegal={(kind) => router.push({ pathname: '/legal/[kind]', params: { kind } })}
       onContact={() => void Linking.openURL(`mailto:${brand.supportEmail}`)}
@@ -44,6 +48,7 @@ export function SettingsRoute() {
           resetOnboarding,
           resetUsage: usageAccess.reset,
           resetReminders: reminderService.reset,
+          resetAnalyticsConsent: analyticsConsent.reset,
           track,
           resetAnalytics,
         })

@@ -47,6 +47,12 @@ export const settingsCopy = {
     resetConfirm: 'Reset plan',
     cancel: 'Cancel',
   },
+  privacy: {
+    heading: 'Privacy',
+    analytics: 'Share usage and crash data',
+    analyticsHint:
+      'Helps us fix problems and improve QuitScroll. It never includes your screen time or what you do in other apps.',
+  },
   about: {
     heading: 'About',
     privacy: 'Privacy Policy',

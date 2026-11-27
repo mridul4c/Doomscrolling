@@ -1,5 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { fillTemplate } from '@/core/config';
 import { LegalScreen } from '@/core/legal/LegalScreen';
 import { isLegalKind, legalCopy, legalDocuments } from '@/product/config/legal';
 
@@ -11,6 +12,7 @@ export default function LegalRoute() {
   return (
     <LegalScreen
       document={legalDocuments[kind]}
+      updatedLabel={fillTemplate(legalCopy.updated, { date: legalDocuments[kind].updated })}
       closeLabel={legalCopy.close}
       onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))}
     />

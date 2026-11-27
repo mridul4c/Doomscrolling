@@ -10,6 +10,7 @@ export async function deleteAllData(deps: {
   resetOnboarding: () => void;
   resetUsage: () => void;
   resetReminders: () => Promise<void>;
+  resetAnalyticsConsent: () => void;
   track: (name: 'data_deleted', props: Record<string, never>) => void;
   resetAnalytics: () => void;
 }): Promise<void> {
@@ -18,5 +19,6 @@ export async function deleteAllData(deps: {
   deps.data.deleteAll();
   deps.resetOnboarding();
   deps.resetUsage();
+  deps.resetAnalyticsConsent();
   deps.resetAnalytics();
 }

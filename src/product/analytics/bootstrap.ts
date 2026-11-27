@@ -11,6 +11,8 @@ import {
 } from '@/core/analytics';
 import { getRuntimeConfig } from '@/core/config';
 
+import { analyticsConsent } from './consent';
+
 /** Picks providers for this build. Firebase is only used when the build has google-services.json. */
 export function bootstrapAnalytics(): void {
   const { firebaseEnabled } = getRuntimeConfig();
@@ -23,4 +25,6 @@ export function bootstrapAnalytics(): void {
     crashReporters.push(createFirebaseCrashReporter());
   }
   initAnalytics(createAnalytics(providers, crashReporters));
+  // Providers start switched off (firebase.json): nothing is collected until the choice is applied.
+  analyticsConsent.apply();
 }

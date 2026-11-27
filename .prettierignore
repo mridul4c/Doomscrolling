@@ -6,3 +6,5 @@ dist
 coverage
 package-lock.json
 *.md
+site/
+src/product/legal/generated.ts

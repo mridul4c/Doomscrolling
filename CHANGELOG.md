@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 — M8 Legal + store prep (2026-11-27)
+
+### Added
+
+- Privacy Policy and Terms of Use (`legal/*.md`, details in `legal/vars.json`), covering local-only data, Firebase, RevenueCat, Google Play Billing, subscriptions and cancellation, India (DPDP), UK/EU (GDPR), California, Australia and Canada, the Grievance Officer and Kolkata courts. Drafts: have a lawyer review them.
+- `npm run build:legal`: generates the in-app documents and the hosted pages in `site/` (`index.html`, `privacy.html`, `terms.html`) from the same Markdown. A strict Markdown subset parser and HTML renderer (`core/legal/markdown`); `npm test` fails if the generated files are stale.
+- Settings → Privacy: "Share usage and crash data" switch. Firebase Analytics and Crashlytics now start switched off and are switched on at launch from the user's choice, which defaults to off in the EU/EEA, UK and Switzerland (by device region) and on elsewhere. "Delete all my data" resets it.
+- Store preparation in `store/`: listing draft, Play Data safety draft answers, Play Console checklist (declarations, app-access text, Usage-access justification, health-declaration note), 512 px icon. `docs/setup/legal-and-store.md`.
+- Tests: Markdown parser and HTML renderer (incl. escaping and link rules), legal screen, legal documents (publisher details, required topics, wording, links, claims that match the app), listing limits, analytics consent, region defaults, privacy-relevant build configuration.
+
+### Changed
+
+- Legal screen shows bold text, bullet lists, tappable links and the last-updated date.
+- `firebase.json`: analytics and crash collection off by default; advertising ID, Android ID and ad personalisation off.
+- The `AD_ID` and `ACCESS_ADSERVICES_*` permissions are removed from the manifest (the app shows no ads).
+
 ## 0.7.0 — M7 Notifications + settings (2026-11-27)
 
 ### Added

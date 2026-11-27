@@ -19,6 +19,9 @@ export type RestoreResult = 'restored' | 'nothing' | 'failed';
 
 export type SettingsScreenProps = {
   version: string;
+  /** Whether usage and crash data may be collected. */
+  analyticsEnabled: boolean;
+  onAnalyticsChange: (enabled: boolean) => void;
   onOpenLegal: (kind: 'terms' | 'privacy') => void;
   onContact: () => void;
   onManageSubscription: () => void;
@@ -31,6 +34,8 @@ const copy = settingsCopy;
 
 export function SettingsScreen({
   version,
+  analyticsEnabled,
+  onAnalyticsChange,
   onOpenLegal,
   onContact,
   onManageSubscription,
@@ -227,6 +232,23 @@ export function SettingsScreen({
               />
             </>
           )}
+        </Card>
+
+        <Card heading={copy.privacy.heading}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong">{copy.privacy.analytics}</Text>
+              <Text variant="caption" color="textMuted">
+                {copy.privacy.analyticsHint}
+              </Text>
+            </View>
+            <Switch
+              value={analyticsEnabled}
+              onValueChange={onAnalyticsChange}
+              accessibilityLabel={copy.privacy.analytics}
+              testID="analytics-switch"
+            />
+          </View>
         </Card>
 
         <Card heading={copy.about.heading}>

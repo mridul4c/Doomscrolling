@@ -78,8 +78,11 @@ async function renderSettings({
     onManageSubscription: jest.fn(),
     onRestore: jest.fn(async () => 'restored' as const),
     onDeleteAll: jest.fn(async () => {}),
+    onAnalyticsChange: jest.fn(),
   };
-  const screenNode: ReactNode = <SettingsScreen version="0.7.0" {...handlers} {...props} />;
+  const screenNode: ReactNode = (
+    <SettingsScreen version="0.8.0" analyticsEnabled {...handlers} {...props} />
+  );
   const withReminders = (
     <EntitlementProvider source={source(entitlement)}>
       <RemindersProvider service={service}>{screenNode}</RemindersProvider>
@@ -257,6 +260,25 @@ describe('SettingsScreen: reset plan', () => {
   });
 });
 
+describe('SettingsScreen: privacy', () => {
+  it('shows the analytics choice and lets the user change it', async () => {
+    const { handlers } = await renderSettings({ props: { analyticsEnabled: true } });
+    expect(screen.getByTestId('analytics-switch').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('analytics-switch'), 'valueChange', false);
+    expect(handlers.onAnalyticsChange).toHaveBeenCalledWith(false);
+  });
+
+  it('shows it off when the user (or their region) has not opted in', async () => {
+    await renderSettings({ props: { analyticsEnabled: false } });
+    expect(screen.getByTestId('analytics-switch').props.value).toBe(false);
+  });
+
+  it('says what it does and does not include', async () => {
+    await renderSettings();
+    expect(screen.getByText(/never includes your screen time/i)).toBeTruthy();
+  });
+});
+
 describe('SettingsScreen: about and data', () => {
   it('opens the legal pages and the contact link', async () => {
     const { handlers } = await renderSettings();
@@ -269,7 +291,7 @@ describe('SettingsScreen: about and data', () => {
 
   it('shows the app version', async () => {
     await renderSettings();
-    expect(text('app-version')).toBe('Version 0.7.0');
+    expect(text('app-version')).toBe('Version 0.8.0');
   });
 
   it('delete asks first, says it does not cancel the subscription, and can be cancelled', async () => {

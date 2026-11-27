@@ -56,6 +56,7 @@ describe('deleteAllData', () => {
       data: { ...data, deleteAll: () => (order.push('data'), data.deleteAll()) },
       resetOnboarding: () => void order.push('onboarding'),
       resetUsage: () => void order.push('usage'),
+      resetAnalyticsConsent: () => void order.push('consent'),
       resetReminders: async () => void order.push('reminders'),
       track: (name) => void order.push(`track:${name}`),
       resetAnalytics: () => void order.push('analytics'),
@@ -66,6 +67,7 @@ describe('deleteAllData', () => {
       'data',
       'onboarding',
       'usage',
+      'consent',
       'analytics',
     ]);
     expect(data.store.get().plan).toBeNull();
@@ -78,6 +80,7 @@ describe('deleteAllData', () => {
         data,
         resetOnboarding: jest.fn(),
         resetUsage: jest.fn(),
+        resetAnalyticsConsent: jest.fn(),
         resetReminders: async () => {
           throw new Error('x');
         },
