@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// Must equal `colors.bg` in src/core/theme/tokens.ts (checked by src/__tests__/app-config.test.ts). The Expo
+// config loader cannot import TS from src/, so the value is repeated here.
+const BRAND_BG = '#0A0E1A';
+
+// Set after running `npx eas-cli@latest init` (see README). Left empty until then.
+const EAS_PROJECT_ID = '';
+
+const APP_VARIANT = process.env.APP_VARIANT ?? 'development';
+
+// Local dev: ./google-services.json (git-ignored). EAS: a file-type env var named
+// GOOGLE_SERVICES_JSON, which EAS resolves to a path at build time.
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+const firebaseEnabled = fs.existsSync(GOOGLE_SERVICES_FILE);
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'QuitScroll',
+  slug: 'quitscroll',
+  scheme: 'quitscroll',
+  version: '0.1.0',
+  orientation: 'portrait',
+  platforms: ['android', 'ios'],
+  userInterfaceStyle: 'dark',
+  backgroundColor: BRAND_BG,
+  icon: './assets/images/icon.png',
+  android: {
+    package: 'com.uppercrustlabs.quitscroll',
+    // Keeps the "data stays on this device" statement true (no Google Drive auto-backup).
+    allowBackup: false,
+    // Predictive back would bypass the paywall's exit-offer back handling.
+    predictiveBackGestureEnabled: false,
+    adaptiveIcon: {
+      backgroundColor: BRAND_BG,
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    // v1 never draws over other apps or touches shared storage.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
+    ...(firebaseEnabled ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: BRAND_BG,
+        image: './assets/images/splash-icon.png',
+        imageWidth: 160,
+      },
+    ],
+    'expo-sqlite',
+    ...(firebaseEnabled
+      ? [
+          '@react-native-firebase/app',
+          '@react-native-firebase/analytics',
+          '@react-native-firebase/crashlytics',
+        ]
+      : []),
+  ],
+  experiments: { typedRoutes: true },
+  extra: {
+    appVariant: APP_VARIANT,
+    firebaseEnabled,
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
+  },
+});

@@ -6,8 +6,8 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 
 | M | Milestone | Status |
 |---|-----------|--------|
-| — | Plan | **Awaiting approval** |
-| 1 | Foundation | Not started |
+| — | Plan | Approved 2026-11-27 |
+| 1 | Foundation | **Done — awaiting your go-ahead** |
 | 2 | Onboarding quiz | Not started |
 | 3 | Share cards | Not started |
 | 4 | Paywall (RevenueCat) | Not started |
@@ -153,6 +153,8 @@ days_per_year   = daily_hours × 365 / 24
 - Scope: Expo (latest stable SDK at start) + TS + Router, `expo-dev-client`, prebuild; layout §2.1; theme tokens; route groups with placeholder screens; analytics wrapper + Console provider (+ Firebase behind flag); config loader; ESLint/Prettier/Jest/RNTL; boundary lint rule; `CHANGELOG.md`.
 - Verify here: tsc, lint, Jest, `expo prebuild`, `expo export`. On device: you install the dev build.
 - Needs from you: decisions 1–3.
+- **Result (2026-11-27):** done. Expo SDK 58, 14 Jest suites / 60 tests, tsc, ESLint, Prettier, `expo-doctor` (20/20), `expo prebuild` (with and without Firebase) and `expo export` (Android bundle) all pass. Not verified: a real APK build and on-device run (no Android SDK here). See `CHANGELOG.md`.
+- **Still needed from you:** EAS login + project ID, `google-services.json` (README has steps), then install the dev build and confirm the onboarding → paywall → app placeholder flow on your phone.
 
 **M2 — Onboarding quiz**
 - Scope: 16 screens (hook, 9 questions, analysing, result, share-card slot, plan preview, notification explainer, paywall slot), progress bar, Reanimated transitions, haptics, answer persistence + resume after kill, `calc.ts` with tests, analysing screen (3–5 s, ticking checklist), result screen with big-number styling.

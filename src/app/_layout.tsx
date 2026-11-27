@@ -1,0 +1,61 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { EntitlementProvider } from '@/core/entitlement';
+import { useGateRoute } from '@/core/gate';
+import { colors, ThemeProvider } from '@/core/theme';
+import { bootstrapAnalytics } from '@/product/analytics/bootstrap';
+import { brand } from '@/product/config/brand';
+import { fontSources } from '@/product/config/fonts';
+import { entitlementSource } from '@/product/entitlement';
+
+void SplashScreen.preventAutoHideAsync();
+bootstrapAnalytics();
+
+function GatedStack() {
+  const route = useGateRoute();
+
+  useEffect(() => {
+    if (route !== 'loading') SplashScreen.hide();
+  }, [route]);
+
+  // Keep the splash up until local state and entitlement are known.
+  if (route === 'loading') return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={route === 'onboarding'}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={route === 'paywall'}>
+        <Stack.Screen name="(paywall)" />
+      </Stack.Protected>
+      <Stack.Protected guard={route === 'app'}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontSources);
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaProvider>
+        <ThemeProvider overrides={brand.theme}>
+          <EntitlementProvider source={entitlementSource}>
+            <StatusBar style="light" />
+            <GatedStack />
+          </EntitlementProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

@@ -1,0 +1,164 @@
+/**
+ * Config-driven onboarding. Step *definitions* are keyed by id; *flows* are ordered lists of
+ * ids, so steps can be reordered, removed or A/B tested by editing config only.
+ */
+
+export type Platform = 'android' | 'ios';
+
+type StepBase = {
+  id: string;
+  /** Only show on these platforms (e.g. usage-stats steps are Android-only). */
+  platforms?: Platform[];
+};
+
+export type Option = { id: string; label: string; emoji?: string };
+
+export type InfoStep = StepBase & { type: 'info'; title: string; body?: string; cta: string };
+export type SingleSelectStep = StepBase & {
+  type: 'single';
+  title: string;
+  subtitle?: string;
+  options: Option[];
+};
+export type MultiSelectStep = StepBase & {
+  type: 'multi';
+  title: string;
+  subtitle?: string;
+  options: Option[];
+  minSelect?: number;
+  maxSelect?: number;
+};
+export type SliderStep = StepBase & {
+  type: 'slider';
+  title: string;
+  subtitle?: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  unit: string;
+  /** Label shown at the top of the range, e.g. "12+". */
+  maxLabel?: string;
+};
+export type ScaleStep = StepBase & {
+  type: 'scale';
+  title: string;
+  subtitle?: string;
+  points: Option[];
+};
+export type AnalyzingStep = StepBase & {
+  type: 'analyzing';
+  title: string;
+  checklist: string[];
+  durationMs: number;
+};
+export type PermissionStep = StepBase & {
+  type: 'permission';
+  permission: 'notifications' | 'usage_access';
+  title: string;
+  body: string;
+  allowLabel: string;
+  skipLabel: string;
+};
+/** Product-specific screen, looked up in the step registry by `component`. */
+export type CustomStep = StepBase & { type: 'custom'; component: string };
+
+export type StepConfig =
+  | InfoStep
+  | SingleSelectStep
+  | MultiSelectStep
+  | SliderStep
+  | ScaleStep
+  | AnalyzingStep
+  | PermissionStep
+  | CustomStep;
+
+export type OnboardingConfig = {
+  steps: Record<string, StepConfig>;
+  /** Must include a `control` flow. */
+  flows: Record<string, string[]>;
+};
+
+export const CONTROL_FLOW = 'control';
+
+/** Ordered steps for a variant (falls back to control), minus steps hidden on this platform. */
+export function resolveFlow(
+  config: OnboardingConfig,
+  variant: string,
+  context: { platform: Platform },
+): StepConfig[] {
+  const ids = config.flows[variant] ?? config.flows[CONTROL_FLOW] ?? [];
+  const steps: StepConfig[] = [];
+  for (const id of ids) {
+    const step = config.steps[id];
+    if (!step) continue;
+    if (step.platforms && !step.platforms.includes(context.platform)) continue;
+    steps.push(step);
+  }
+  return steps;
+}
+
+/** Returns a list of human-readable problems; empty means the config is sound. */
+export function validateOnboardingConfig(config: OnboardingConfig): string[] {
+  const errors: string[] = [];
+  const err = (message: string) => errors.push(message);
+
+  for (const [key, step] of Object.entries(config.steps)) {
+    if (step.id !== key) err(`step "${key}" has mismatched id "${step.id}"`);
+    if ('title' in step && !step.title.trim()) err(`step "${key}" has an empty title`);
+
+    const checkOptions = (options: Option[], min: number) => {
+      if (options.length < min) err(`step "${key}" needs at least ${min} options`);
+      const ids = new Set<string>();
+      for (const option of options) {
+        if (!option.label.trim()) err(`step "${key}" option "${option.id}" has no label`);
+        if (ids.has(option.id)) err(`step "${key}" has duplicate option id "${option.id}"`);
+        ids.add(option.id);
+      }
+    };
+
+    switch (step.type) {
+      case 'single':
+        checkOptions(step.options, 2);
+        break;
+      case 'multi':
+        checkOptions(step.options, 2);
+        if (
+          step.minSelect !== undefined &&
+          step.maxSelect !== undefined &&
+          step.minSelect > step.maxSelect
+        )
+          err(`step "${key}" has minSelect > maxSelect`);
+        break;
+      case 'scale':
+        checkOptions(step.points, 2);
+        break;
+      case 'slider':
+        if (!(step.min < step.max)) err(`step "${key}" slider needs min < max`);
+        if (step.step <= 0) err(`step "${key}" slider step must be positive`);
+        if (step.defaultValue < step.min || step.defaultValue > step.max)
+          err(`step "${key}" slider default is outside its range`);
+        break;
+      case 'analyzing':
+        if (step.checklist.length === 0) err(`step "${key}" has an empty checklist`);
+        if (step.durationMs <= 0) err(`step "${key}" needs a positive duration`);
+        break;
+      case 'custom':
+        if (!step.component.trim()) err(`step "${key}" has no component`);
+        break;
+      default:
+        break;
+    }
+  }
+
+  if (!config.flows[CONTROL_FLOW]) err(`missing "${CONTROL_FLOW}" flow`);
+  for (const [flow, ids] of Object.entries(config.flows)) {
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (!config.steps[id]) err(`flow "${flow}" references unknown step "${id}"`);
+      if (seen.has(id)) err(`flow "${flow}" lists step "${id}" twice`);
+      seen.add(id);
+    }
+  }
+  return errors;
+}

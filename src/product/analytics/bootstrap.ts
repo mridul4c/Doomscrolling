@@ -1,0 +1,26 @@
+import './events';
+
+import {
+  createAnalytics,
+  createConsoleProvider,
+  createFirebaseAnalyticsProvider,
+  createFirebaseCrashReporter,
+  initAnalytics,
+  type AnalyticsProvider,
+  type CrashReporter,
+} from '@/core/analytics';
+import { getRuntimeConfig } from '@/core/config';
+
+/** Picks providers for this build. Firebase is only used when the build has google-services.json. */
+export function bootstrapAnalytics(): void {
+  const { firebaseEnabled } = getRuntimeConfig();
+  const providers: AnalyticsProvider[] = [];
+  const crashReporters: CrashReporter[] = [];
+
+  if (__DEV__) providers.push(createConsoleProvider());
+  if (firebaseEnabled) {
+    providers.push(createFirebaseAnalyticsProvider());
+    crashReporters.push(createFirebaseCrashReporter());
+  }
+  initAnalytics(createAnalytics(providers, crashReporters));
+}

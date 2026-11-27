@@ -1,0 +1,38 @@
+import { act, renderRouter, screen } from 'expo-router/testing-library';
+
+import { completeOnboarding, onboardingProgress } from '@/core/onboarding/progress';
+import { entitlementSource } from '@/product/entitlement';
+
+jest.mock('@/product/config/fonts', () => ({ fontSources: {} }));
+jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(() => Promise.resolve(true)),
+  hide: jest.fn(),
+  hideAsync: jest.fn(() => Promise.resolve()),
+}));
+
+describe('route gating', () => {
+  beforeEach(() => {
+    onboardingProgress.set({ ready: true, done: false });
+    entitlementSource.revoke();
+  });
+
+  it('walks new user -> paywall -> app, and back to the paywall when entitlement is lost', async () => {
+    await renderRouter('./src/app');
+
+    // New user starts in onboarding.
+    expect(await screen.findByTestId('onboarding-start')).toBeTruthy();
+
+    // Finishing onboarding without an entitlement lands on the paywall.
+    await act(() => completeOnboarding());
+    expect(await screen.findByTestId('dev-unlock')).toBeTruthy();
+
+    // Entitlement unlocks the app.
+    await act(() => entitlementSource.grant());
+    expect(await screen.findByTestId('dev-lock')).toBeTruthy();
+
+    // Losing the entitlement always returns to the paywall.
+    await act(() => entitlementSource.revoke());
+    expect(await screen.findByTestId('dev-unlock')).toBeTruthy();
+  });
+});
