@@ -1,4 +1,4 @@
-# PLAN.md — [APP_NAME] ("Quit Doomscrolling")
+# PLAN.md — QuitScroll ("Quit Doomscrolling")
 
 Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2026-11-27
 
@@ -26,7 +26,7 @@ Working agreement: after each milestone I run it, test it, summarise, update thi
 
 **Blocking M1 (answer before I start):**
 
-1. **App name + Android package ID.** `applicationId` is permanent after the first Play upload. Default: working ID `com.uppercrustlabs.quitscroll`, name stays `[APP_NAME]` until you pick one. Renaming is cheap until first upload.
+1. ~~App name + Android package ID.~~ **Resolved:** name `QuitScroll`, `applicationId` `com.uppercrustlabs.quitscroll` (permanent after the first Play upload).
 2. **How Android dev builds get made.** This container has Node 22 but **no Android SDK/adb**, so I can't produce or run an APK here. I can verify everything except on-device behaviour (tsc, lint, Jest, `expo prebuild`, `expo export`). Options: (a) **EAS Build** — Expo account; free tier has queue limits, paid plans exist, so I need your OK as a paid-service question; (b) you build locally with Android Studio. Default: (a) free tier for dev builds, you install on your phone.
 3. **Firebase project + `google-services.json`** for the package ID above. Without it the Android Gradle build fails. Default: M1 wires Firebase behind a build flag; a console/no-op analytics provider runs until you supply the file.
 
@@ -257,7 +257,7 @@ Play requires, at minimum (verify current policy text before committing):
 
 ## 10. Assets I need from you
 
-- App name, logo/wordmark, accent colour preference (default: deep navy + one electric accent), app icon + adaptive icon
+- Logo/wordmark for QuitScroll, accent colour preference (default: deep navy + one electric accent), app icon + adaptive icon
 - Lottie files for hook/analysing (placeholders used until supplied), social-proof copy and real numbers when available
 - Store screenshots (I'll produce device frames from real screens), feature graphic (1024×500)
 - Domain/hosting for legal pages, support email confirmation (contact@uppercrustlabs.com)
