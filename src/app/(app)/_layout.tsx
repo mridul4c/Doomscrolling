@@ -1,5 +1,31 @@
 import { Stack } from 'expo-router';
+import { Linking, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export default function GroupLayout() {
-  return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
+import { useEntitlement } from '@/core/entitlement';
+import { BillingIssueBanner } from '@/core/paywall';
+import { useTheme } from '@/core/theme';
+import { subscriptionNoticeCopy } from '@/product/config/paywallCopy';
+import { manageSubscriptionUrl } from '@/product/features/paywall/PaywallRoute';
+
+export default function AppLayout() {
+  const { status, managementUrl } = useEntitlement();
+  const insets = useSafeAreaInsets();
+  const { colors, spacing } = useTheme();
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {/* Access continues through Google Play's grace period; nudge the user to fix their payment. */}
+      {status === 'grace' ? (
+        <View style={{ paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.xl }}>
+          <BillingIssueBanner
+            body={subscriptionNoticeCopy.graceBody}
+            actionLabel={subscriptionNoticeCopy.graceAction}
+            onAction={() => void Linking.openURL(manageSubscriptionUrl(managementUrl))}
+          />
+        </View>
+      ) : null}
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+    </View>
+  );
 }

@@ -16,12 +16,20 @@ const APP_VARIANT = process.env.APP_VARIANT ?? 'development';
 const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 const firebaseEnabled = fs.existsSync(GOOGLE_SERVICES_FILE);
 
+// RevenueCat public SDK keys, supplied per build profile (EAS environment variables).
+// The Test Store key is honoured ONLY in development builds: RevenueCat deliberately crashes any
+// release build (including Play internal testing) that is configured with it.
+const revenueCatApiKey =
+  (APP_VARIANT === 'development' ? process.env.REVENUECAT_TEST_STORE_KEY : undefined) ||
+  process.env.REVENUECAT_ANDROID_API_KEY ||
+  null;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '0.3.0',
+  version: '0.4.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',
@@ -70,6 +78,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     appVariant: APP_VARIANT,
     firebaseEnabled,
+    revenueCatApiKey,
     ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });

@@ -6,6 +6,8 @@ export type RuntimeConfig = {
   appVariant: AppVariant;
   /** True only when the build was made with a google-services.json (see app.config.ts). */
   firebaseEnabled: boolean;
+  /** RevenueCat public SDK key for this build, or null (dev builds then use a fake store). */
+  revenueCatApiKey: string | null;
 };
 
 export function parseRuntimeConfig(extra: Record<string, unknown> | undefined): RuntimeConfig {
@@ -13,6 +15,10 @@ export function parseRuntimeConfig(extra: Record<string, unknown> | undefined): 
   return {
     appVariant: variant === 'preview' || variant === 'production' ? variant : 'development',
     firebaseEnabled: extra?.firebaseEnabled === true,
+    revenueCatApiKey:
+      typeof extra?.revenueCatApiKey === 'string' && extra.revenueCatApiKey.length > 0
+        ? extra.revenueCatApiKey
+        : null,
   };
 }
 

@@ -9,10 +9,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { EntitlementProvider } from '@/core/entitlement';
 import { useGateRoute } from '@/core/gate';
 import { colors, ThemeProvider } from '@/core/theme';
+import { LoadingScreen } from '@/core/ui';
 import { bootstrapAnalytics } from '@/product/analytics/bootstrap';
 import { brand } from '@/product/config/brand';
 import { fontSources } from '@/product/config/fonts';
-import { entitlementSource } from '@/product/entitlement';
+import { purchases } from '@/product/purchases';
 import { bootstrapStorage } from '@/product/storage';
 
 void SplashScreen.preventAutoHideAsync();
@@ -26,13 +27,16 @@ function GatedStack() {
     if (route !== 'loading') SplashScreen.hide();
   }, [route]);
 
-  // Keep the splash up until local state and entitlement are known.
-  if (route === 'loading') return null;
+  // The splash stays up until the first route is known; after that, show a plain spinner.
+  if (route === 'loading') return <LoadingScreen />;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={route === 'onboarding'}>
         <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={route === 'verify'}>
+        <Stack.Screen name="(verify)" />
       </Stack.Protected>
       <Stack.Protected guard={route === 'paywall'}>
         <Stack.Screen name="(paywall)" />
@@ -40,6 +44,8 @@ function GatedStack() {
       <Stack.Protected guard={route === 'app'}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
+      {/* Not gated: the paywall links to the terms and privacy pages. */}
+      <Stack.Screen name="legal/[kind]" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
@@ -52,7 +58,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
         <ThemeProvider overrides={brand.theme}>
-          <EntitlementProvider source={entitlementSource}>
+          <EntitlementProvider source={purchases.source}>
             <StatusBar style="light" />
             <GatedStack />
           </EntitlementProvider>

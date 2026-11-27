@@ -5,20 +5,24 @@ describe('parseRuntimeConfig', () => {
     expect(parseRuntimeConfig(undefined)).toEqual({
       appVariant: 'development',
       firebaseEnabled: false,
+      revenueCatApiKey: null,
     });
   });
 
-  it('reads variant and firebase flag', () => {
-    expect(parseRuntimeConfig({ appVariant: 'production', firebaseEnabled: true })).toEqual({
-      appVariant: 'production',
-      firebaseEnabled: true,
-    });
+  it('reads variant, firebase flag and the RevenueCat key', () => {
+    expect(
+      parseRuntimeConfig({
+        appVariant: 'production',
+        firebaseEnabled: true,
+        revenueCatApiKey: 'goog_abc',
+      }),
+    ).toEqual({ appVariant: 'production', firebaseEnabled: true, revenueCatApiKey: 'goog_abc' });
   });
 
-  it('ignores unknown values', () => {
-    expect(parseRuntimeConfig({ appVariant: 'staging', firebaseEnabled: 'yes' })).toEqual({
-      appVariant: 'development',
-      firebaseEnabled: false,
-    });
+  it('ignores unknown values and empty keys', () => {
+    expect(
+      parseRuntimeConfig({ appVariant: 'staging', firebaseEnabled: 'yes', revenueCatApiKey: '' }),
+    ).toEqual({ appVariant: 'development', firebaseEnabled: false, revenueCatApiKey: null });
+    expect(parseRuntimeConfig({ revenueCatApiKey: 42 }).revenueCatApiKey).toBeNull();
   });
 });

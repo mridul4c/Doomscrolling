@@ -8,6 +8,7 @@ export function useGateRoute(): GateRoute {
   return resolveGate({
     storageReady: onboarding.ready,
     entitlementKnown: entitlement.status !== 'loading',
+    entitlementVerified: entitlement.status !== 'unverified',
     onboardingDone: onboarding.done,
     isEntitled: entitlement.isEntitled,
   });

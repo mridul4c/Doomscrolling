@@ -10,7 +10,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 1 | Foundation | **Done — awaiting your go-ahead** |
 | 2 | Onboarding quiz | **Done — awaiting your go-ahead** |
 | 3 | Share cards | **Done — awaiting your go-ahead** |
-| 4 | Paywall (RevenueCat) | Not started |
+| 4 | Paywall (RevenueCat) | **Done in code — needs your Play/RevenueCat setup and device test** |
 | 5 | Core app | Not started |
 | 6 | Android screen time | Not started |
 | 7 | Notifications + settings | Not started |
@@ -178,6 +178,11 @@ days_per_year   = daily_hours × 365 / 24
 - Scope: RC configure + offerings, paywall (§3.5), exit offer, `useEntitlement()`, guards, restore, lifecycle states, all paywall analytics events.
 - Tests: RNTL with mocked `react-native-purchases` for each state; guard routing tests.
 - Needs: Play app + subscription products, RC project, license testers, internal test track (step-by-step instructions when we get here).
+- **Result (2026-11-27):** the whole flow is built and tested against a fake store and mocked SDK; **no real purchase has been made** (no Play app or RevenueCat project exists yet). 43 Jest suites / 321 tests, tsc, ESLint, Prettier, `expo-doctor`, `expo export`, `expo prebuild` pass. Step-by-step setup and a device test checklist: `docs/setup/play-and-revenuecat.md`.
+- **Built:** custom paywall from RevenueCat offerings (weekly + annual, store prices, computed saving, 3-day trial read from the store, timeline from the real trial length, restore, terms/privacy links, disclosure of price/period/renewal); remote copy and default plan via offering metadata (copy-linted); no close button, with the exit offer (separate `exit_offer` offering) on the first back press, once per session; all paywall analytics events; one `useEntitlement()` with statuses loading / unverified / active / trial / grace / billing_issue / expired / none; gate routes onboarding → paywall → app, plus a "can't check your subscription" screen when offline with nothing cached; grace-period banner in the app; terms/privacy placeholder pages (real text in M8).
+- **Handled lifecycle:** cancelled purchase (no error), pending Google Play payment (message, unlocks when it completes), already-owned (auto-restores), network/store/not-allowed/unavailable errors, paid-but-not-unlocked (config error message), expired trial (back to the paywall), billing issue, and Google Play's renewal gap (a just-expired subscription still set to renew keeps access for 6 h instead of bouncing a paying user).
+- **Decisions you should know about:** onboarding no longer waits on the store. `REVENUECAT_TEST_STORE_KEY` is honoured only in development builds (RevenueCat crashes release builds that carry it, including Play internal testing). Cancelled purchases are reported as `purchase_failed {reason: "cancelled"}` so the funnel shows them. The trial "reminder" on the paywall timeline is a promise the app must keep: M7 schedules a local reminder the day before the trial ends (needs notification permission).
+- **Layout:** plans, trial timeline, button, disclosure and links are visible without scrolling on 360×640 (with a 3-button nav bar); only the social-proof line can fall below the fold on the smallest screens.
 
 **M5 — Core app**
 - Scope: Today (score, task, streak, minutes saved), 30-day plan screen, urge button (60 s breathing/redirect, logs `urge_logged`), Progress (weekly chart vs baseline via `react-native-svg`, hours won, longest streak, urges resisted), manual check-in, milestone-card triggers.
@@ -189,6 +194,7 @@ days_per_year   = daily_hours × 365 / 24
 
 **M7 — Notifications + settings**
 - Scope: explainer then permission (Android 13+ `POST_NOTIFICATIONS`); daily task reminder at a chosen time + evening check-in (max 2/day). Local notifications can't compute content at fire time, so I schedule the next 7 days with each day's task title and reschedule on app open. Inexact schedules only (no `SCHEDULE_EXACT_ALARM`, which Play restricts).
+- **Trial-end reminder:** after `trial_started`, schedule a local notification the day before the trial ends ("Day N-1: reminder" on the paywall timeline). The paywall already promises it; this must ship with M7.
 - Settings: manage subscription (Play deep link), restore, notification times, reset plan, privacy, terms, contact, delete all data (does **not** cancel a subscription; the screen says so and links to Play).
 
 **M8 — Legal + store prep**
@@ -235,7 +241,8 @@ days_per_year   = daily_hours × 365 / 24
 | UK/EEA analytics consent | Decision 7 |
 | Minors | Decision 5 |
 | UsageStats OEM variance and accuracy | Events-based aggregation, fallback flow, multi-device manual test |
-| Billing testable only through Play | RC test path first; internal track + license testers at M4 |
+| Billing testable only through Play | RC Test Store for dev builds; Play internal track + license testers for real billing (checklist in `docs/setup/play-and-revenuecat.md`) |
+| Paywall promises a trial reminder | M7 must schedule it; tracked in M7 scope |
 | Reminder reliability on aggressive OEM battery managers | Re-schedule on open; document in Settings help text |
 | Template ambition slowing delivery | Lightweight boundary (lint rule + registry), no premature plugin system |
 | Play account type | Decision 11 |

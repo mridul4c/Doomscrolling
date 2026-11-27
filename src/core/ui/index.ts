@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from './Button';
+export { LoadingScreen } from './LoadingScreen';
 export { Screen, type ScreenProps } from './Screen';
 export { Text, type TextProps } from './Text';
 export { useCountUp } from './useCountUp';

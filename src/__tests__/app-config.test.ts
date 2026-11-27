@@ -61,4 +61,46 @@ describe('app.config', () => {
     expect(config.android?.googleServicesFile).toBe(file);
     expect(JSON.stringify(config.plugins)).toContain('@react-native-firebase/crashlytics');
   });
+
+  describe('RevenueCat keys', () => {
+    const base = {
+      GOOGLE_SERVICES_JSON: none,
+      REVENUECAT_ANDROID_API_KEY: undefined,
+      REVENUECAT_TEST_STORE_KEY: undefined,
+    };
+
+    it('has no key unless one is supplied', () => {
+      expect(loadConfig(base).extra?.revenueCatApiKey).toBeNull();
+    });
+
+    it('uses the Google Play key in every build profile', () => {
+      for (const APP_VARIANT of ['development', 'preview', 'production']) {
+        const config = loadConfig({ ...base, APP_VARIANT, REVENUECAT_ANDROID_API_KEY: 'goog_abc' });
+        expect(config.extra?.revenueCatApiKey).toBe('goog_abc');
+      }
+    });
+
+    it('uses the Test Store key only in development builds', () => {
+      const env = {
+        ...base,
+        REVENUECAT_ANDROID_API_KEY: 'goog_abc',
+        REVENUECAT_TEST_STORE_KEY: 'test_xyz',
+      };
+      expect(loadConfig({ ...env, APP_VARIANT: 'development' }).extra?.revenueCatApiKey).toBe(
+        'test_xyz',
+      );
+      // RevenueCat crashes release builds (Play internal testing included) that carry a Test Store key.
+      expect(loadConfig({ ...env, APP_VARIANT: 'preview' }).extra?.revenueCatApiKey).toBe(
+        'goog_abc',
+      );
+      expect(loadConfig({ ...env, APP_VARIANT: 'production' }).extra?.revenueCatApiKey).toBe(
+        'goog_abc',
+      );
+    });
+
+    it('never ships a Test Store key when it is the only key outside development', () => {
+      const env = { ...base, REVENUECAT_TEST_STORE_KEY: 'test_xyz' };
+      expect(loadConfig({ ...env, APP_VARIANT: 'production' }).extra?.revenueCatApiKey).toBeNull();
+    });
+  });
 });

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 — M4 Paywall (2026-11-27)
+
+### Added
+
+- `core/paywall`: custom hard paywall driven by RevenueCat offerings. Weekly + annual plans with store-formatted prices, the saving computed from live prices, the free-trial length read from the store (Google Play offer eligibility is respected: no free phase, no trial UI), a trial timeline built from the real trial length, restore, terms and privacy links, and a price / billing period / renewal disclosure under the button. No close button.
+- Exit offer: the first back press shows one discounted plan from the `exit_offer` offering (regular price crossed out, saving computed), once per session; "No thanks" returns to the paywall and the app stays locked.
+- Remote configuration through the offering's metadata (`default_plan`, `variant`, `headline`, `benefits`, `social_proof`, `cta_trial`, `cta_no_trial`); every remote string passes the same copy lint as bundled copy.
+- Purchase lifecycle: cancelled, pending (Google Play delayed payments), already owned (automatic restore), network, store, not allowed, unavailable, and "paid but entitlement missing". Restore with clear outcomes.
+- Analytics: `paywall_viewed`, `plan_selected`, `trial_started`, `purchase_completed`, `purchase_failed`, `exit_offer_viewed`, `exit_offer_converted`, `restore_tapped`.
+- `core/entitlement`: RevenueCat-backed source (cached offline, re-checked on foreground and on live updates), pure customer-info mapping to `active / trial / grace / billing_issue / expired / none`, and Google Play's renewal-gap handling. New `unverified` status when the store cannot be reached and nothing is cached.
+- Gate: routes onboarding → paywall → app; new "can't check your subscription" screen (Retry, Restore); grace-period banner in the app with a link to Google Play.
+- Terms and privacy pages at `/legal/terms` and `/legal/privacy` (placeholder text until M8), reachable from the paywall.
+- Build config: `REVENUECAT_ANDROID_API_KEY` / `REVENUECAT_TEST_STORE_KEY` via EAS environment variables; the Test Store key is used only in development builds; each `eas.json` profile selects its environment.
+- `docs/setup/play-and-revenuecat.md`: step-by-step Play Console + RevenueCat + EAS setup and a device test checklist.
+- Dev builds without a key use an in-memory fake store with sample plans (never in release builds).
+- Tests: customer-info mapping, renewal gap, entitlement source (offline, retry, live updates, foreground), error classification checked against the SDK's own enum, offering mapping, metadata parsing, pricing, RevenueCat client, the paywall hook (every outcome and analytics event, exit offer, back handling), the paywall screen (plans, trial and no-trial, errors, billing banner, exit offer, no close button), and the router (paywall, verify screen, legal pages, gate).
+
+### Changed
+
+- `resolveGate`: onboarding never waits on the store; after onboarding an unknown entitlement shows a spinner (no paywall flash) and an unverifiable one shows the reconnect screen.
+- Cancelled purchases are reported as `purchase_failed {reason: "cancelled"}`.
+- `Button` gained a `loading` state; `StepLayout`, `LoadingScreen` added.
+
 ## 0.3.0 — M3 Share cards (2026-11-27)
 
 ### Added

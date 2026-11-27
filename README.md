@@ -31,4 +31,15 @@ src/product/   QuitScroll-specific config and features
    - Without the file the app still builds; analytics falls back to console logging in dev.
 4. `npx eas-cli@latest build --profile development --platform android`, install the APK on a device, then `npm start`.
 
-In `__DEV__` builds the paywall and Today placeholders show a dev-only unlock/lock button to exercise navigation. Release builds cannot unlock (M4 replaces the stub with RevenueCat).
+## Purchases
+
+The paywall is custom and driven by RevenueCat offerings. Which store backs a build depends on the keys it was built with:
+
+| Build | Key | Store |
+|-------|-----|-------|
+| Development, `REVENUECAT_TEST_STORE_KEY` set | Test Store key | RevenueCat Test Store (simulated purchases) |
+| Any, `REVENUECAT_ANDROID_API_KEY` set | Google Play public key | Real Google Play billing |
+| Development, no key | none | In-memory fake store with sample plans, so the UI works anywhere |
+| Release, no key | none | Never unlocks (shows "can't check your subscription") |
+
+Full setup (Play products, RevenueCat, test checklist): [docs/setup/play-and-revenuecat.md](docs/setup/play-and-revenuecat.md).

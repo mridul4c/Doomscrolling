@@ -9,6 +9,7 @@ describe('entitlement status', () => {
     ['expired', false],
     ['none', false],
     ['loading', false],
+    ['unverified', false],
   ])('%s -> entitled=%s', (status, entitled) => {
     expect(isEntitledStatus(status)).toBe(entitled);
     expect(makeEntitlementState(status).isEntitled).toBe(entitled);
@@ -20,6 +21,7 @@ describe('entitlement status', () => {
       isEntitled: true,
       expiresAt: null,
       willRenew: null,
+      managementUrl: null,
     });
   });
 });

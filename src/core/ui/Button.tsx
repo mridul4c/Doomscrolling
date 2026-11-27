@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { useTheme } from '../theme/theme';
 import { Text } from './Text';
@@ -8,6 +14,8 @@ export type ButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost';
   disabled?: boolean;
+  /** Shows a spinner instead of the label and blocks presses. */
+  loading?: boolean;
   accessibilityLabel?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -18,6 +26,7 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
+  loading = false,
   accessibilityLabel,
   testID,
   style,
@@ -37,8 +46,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -52,9 +61,13 @@ export function Button({
         style,
       ]}
     >
-      <Text variant="button" color={textColor}>
-        {label}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color={variant === 'primary' ? colors.textOnAccent : colors.text} />
+      ) : (
+        <Text variant="button" color={textColor}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }

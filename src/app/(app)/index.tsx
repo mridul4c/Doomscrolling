@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { Button, Screen, Text } from '@/core/ui';
 import { copy } from '@/product/config/copy';
-import { entitlementSource } from '@/product/entitlement';
+import { purchases } from '@/product/purchases';
 
 // Placeholder: M5 replaces this with the Today screen.
 export default function TodayPlaceholder() {
@@ -29,12 +29,14 @@ export default function TodayPlaceholder() {
               testID={`dev-milestone-${day}`}
             />
           ))}
-          <Button
-            label="Lock again (dev only)"
-            variant="ghost"
-            onPress={entitlementSource.revoke}
-            testID="dev-lock"
-          />
+          {purchases.devControls ? (
+            <Button
+              label="Lock again (dev only)"
+              variant="ghost"
+              onPress={purchases.devControls.revoke}
+              testID="dev-lock"
+            />
+          ) : null}
         </>
       ) : null}
     </Screen>
