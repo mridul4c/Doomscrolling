@@ -4,6 +4,7 @@ import type { ThemeOverrides } from '@/core/theme';
 export const brand = {
   name: 'QuitScroll',
   androidPackage: 'com.uppercrustlabs.quitscroll',
+  supportEmail: 'contact@uppercrustlabs.com',
   /** Shown on share cards once the Play listing exists. Leave empty until then. */
   storeUrl: '',
   theme: {

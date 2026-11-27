@@ -8,6 +8,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
     get: (k) => data.get(k) ?? null,
     set: (k, v) => void data.set(k, v),
     remove: (k) => void data.delete(k),
+    clear: () => data.clear(),
   };
 }
 

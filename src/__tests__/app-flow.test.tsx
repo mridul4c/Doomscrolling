@@ -63,6 +63,22 @@ describe('the app after the paywall', () => {
     expect(await screen.findByTestId('today-screen')).toBeTruthy();
   });
 
+  it('has a Settings tab that opens the settings screen', async () => {
+    await openApp();
+    expect(await screen.findByTestId('today-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-settings'));
+    expect(await screen.findByTestId('settings-screen')).toBeTruthy();
+    expect(screen.getByTestId('manage-subscription')).toBeTruthy();
+    expect(screen.getByTestId('app-version')).toBeTruthy();
+  });
+
+  it('opens the privacy policy from Settings and comes back', async () => {
+    await openApp();
+    await fireEvent.press(await screen.findByTestId('tab-settings'));
+    await fireEvent.press(await screen.findByTestId('open-privacy'));
+    expect(await screen.findByText('Privacy Policy')).toBeTruthy();
+  });
+
   it('marks the task done and the streak shows on Progress', async () => {
     await openApp();
     await fireEvent.press(await screen.findByTestId('task-done'));

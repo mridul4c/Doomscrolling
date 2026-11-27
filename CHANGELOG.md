@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0 — M7 Notifications + settings (2026-11-27)
+
+### Added
+
+- Reminders (local notifications, no server): a daily task reminder ("Day N: task title") and an evening check-in, at most two a day, scheduled for the next 7 days and topped up whenever the app opens or anything changes. Today's reminders disappear once they have no point. Times are the phone's local wall-clock time and survive clock changes.
+- Free-trial reminder: one notification 24 hours before a trial ends (not if the user already cancelled), on its own "Subscription reminders" channel, shown even while the app is open.
+- Settings tab: reminders on/off and times, automatic screen-time tracking status, subscription status, manage subscription (Google Play), restore purchases, reset plan, privacy policy, terms, contact, app version, delete all data. Reset and delete ask for confirmation; delete removes everything on the phone, resets analytics and returns to onboarding, and never touches the subscription.
+- `core/notifications` (client over `expo-notifications`, `reconcileReminders` diffing, foreground policy), `core/time/clock` (times of day), `TimeStepper` UI control.
+- Notification setup in `app.config.ts`: `expo-notifications` plugin with a monochrome icon and the brand accent colour; `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` blocked (reminders use inexact delivery).
+- Analytics: `reminders_changed`, `reminder_time_changed`, `manage_subscription_tapped`, `plan_reset`, `data_deleted`; `notification_permission` now carries `source` (`onboarding` or `settings`).
+- `KeyValueStore.clear()`; `docs/setup/android-notifications-test.md`.
+- Tests: reminder planner (limits, skips, trial rules), scheduler diffing, service (permissions, serialisation, errors), sync hook (including a no-loop regression), Settings screen, time stepper, delete-all order and failure, clock helpers, config checks; planner run in four time zones.
+
+### Changed
+
+- Android notification channels: `default` is now "Daily reminders"; `subscription` is new.
+
 ## 0.6.0 — M6 Android screen time (2026-11-27)
 
 ### Added

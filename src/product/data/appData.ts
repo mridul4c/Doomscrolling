@@ -50,6 +50,8 @@ export type AppData = {
   markMilestoneHandled: (milestone: number) => void;
   /** "Reset plan": clears the plan and its history but keeps the quiz answers. */
   resetPlan: () => void;
+  /** "Delete all data": the database and every stored key, so the app starts from scratch. */
+  deleteAll: () => void;
 };
 
 /** All of the app's local data behind one small, synchronous API. */
@@ -116,6 +118,12 @@ export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => 
     resetPlan: () => {
       clearAll(db);
       clearPlanStorage(kv);
+      refresh();
+    },
+
+    deleteAll: () => {
+      clearAll(db);
+      kv.clear();
       refresh();
     },
   };

@@ -214,7 +214,7 @@ export function OnboardingFlow({
   const allowNotifications = useCallback(
     async (channelName: string) => {
       const granted = await requestNotificationPermission(channelName).catch(() => false);
-      track('notification_permission', { granted });
+      track('notification_permission', { granted, source: 'onboarding' });
       next();
     },
     [next],

@@ -17,6 +17,8 @@ import { appData } from '@/product/data';
 import { AppDataProvider } from '@/product/data/context';
 import { UsageAccessExplainer } from '@/product/features/usage/UsageAccessExplainer';
 import { purchases } from '@/product/purchases';
+import { reminderService } from '@/product/reminders';
+import { RemindersProvider } from '@/product/reminders/context';
 import { usageAccess, usageClient } from '@/product/usage';
 import { UsageProvider } from '@/product/usage/context';
 import { bootstrapStorage } from '@/product/storage';
@@ -66,9 +68,11 @@ export default function RootLayout() {
           <EntitlementProvider source={purchases.source}>
             <AppDataProvider data={appData}>
               <UsageProvider access={usageAccess} client={usageClient}>
-                <StatusBar style="light" />
-                <GatedStack />
-                <UsageAccessExplainer />
+                <RemindersProvider service={reminderService}>
+                  <StatusBar style="light" />
+                  <GatedStack />
+                  <UsageAccessExplainer />
+                </RemindersProvider>
               </UsageProvider>
             </AppDataProvider>
           </EntitlementProvider>

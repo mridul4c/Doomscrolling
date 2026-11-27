@@ -1,6 +1,6 @@
 /** Copy for the app after the paywall. `{placeholders}` are filled in code. */
 export const appCopy = {
-  tabs: { today: 'Today', plan: 'Plan', progress: 'Progress' },
+  tabs: { today: 'Today', plan: 'Plan', progress: 'Progress', settings: 'Settings' },
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 
   today: {

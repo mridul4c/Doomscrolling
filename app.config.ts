@@ -5,6 +5,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 // Must equal `colors.bg` in src/core/theme/tokens.ts (checked by src/__tests__/app-config.test.ts). The Expo
 // config loader cannot import TS from src/, so the value is repeated here.
 const BRAND_BG = '#0A0E1A';
+// Must equal `colors.accent` (same test). Tints the notification icon.
+const BRAND_ACCENT = '#35F0B5';
 
 // Set after running `npx eas-cli@latest init` (see README). Left empty until then.
 const EAS_PROJECT_ID = '';
@@ -29,7 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '0.6.0',
+  version: '0.7.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',
@@ -52,11 +54,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
+      // Reminders use inexact delivery; exact alarms are a restricted permission on Google Play.
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
     ],
     ...(firebaseEnabled ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
   },
   plugins: [
     'expo-router',
+    [
+      'expo-notifications',
+      // A white glyph on transparent: Android draws notification icons as a single colour.
+      { icon: './assets/images/notification-icon.png', color: BRAND_ACCENT },
+    ],
     [
       'expo-splash-screen',
       {

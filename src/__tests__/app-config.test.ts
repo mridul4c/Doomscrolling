@@ -46,6 +46,21 @@ describe('app.config', () => {
     expect(config.userInterfaceStyle).toBe('dark');
   });
 
+  it('sets up local notifications with a brand-tinted icon and no exact-alarm permission', () => {
+    const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
+    const plugin = (config.plugins ?? []).find(
+      (p) => Array.isArray(p) && p[0] === 'expo-notifications',
+    ) as [string, { icon: string; color: string }] | undefined;
+    expect(plugin?.[1].color).toBe(colors.accent);
+    expect(fs.existsSync(path.join(__dirname, '../..', plugin![1].icon))).toBe(true);
+    expect(config.android?.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.SCHEDULE_EXACT_ALARM',
+        'android.permission.USE_EXACT_ALARM',
+      ]),
+    );
+  });
+
   it('leaves Firebase out when google-services.json is missing', () => {
     const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
     expect(config.extra?.firebaseEnabled).toBe(false);

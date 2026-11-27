@@ -108,4 +108,19 @@ describe('usage access flow', () => {
     expect(seen).not.toHaveBeenCalled();
     expect(events).toEqual([]);
   });
+
+  it('reset forgets that the user said "not now", and closes the explainer', async () => {
+    const kv = createMemoryKv();
+    const { access } = createTestUsage({ granted: false }, kv);
+    const request = access.request('settings');
+    access.decline();
+    await request;
+    expect(access.store.get().declined).toBe(true);
+
+    const pending = access.request('settings');
+    access.reset();
+    expect(await pending).toBe(false);
+    expect(access.store.get()).toMatchObject({ declined: false, explainer: null });
+    expect(kv.get('usage:declined')).toBeNull();
+  });
 });

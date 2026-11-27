@@ -8,5 +8,6 @@ export function createSqliteKv(): KeyValueStore {
     get: (key) => Storage.getItemSync(key),
     set: (key, value) => Storage.setItemSync(key, value),
     remove: (key) => void Storage.removeItemSync(key),
+    clear: () => void Storage.clearSync(),
   };
 }

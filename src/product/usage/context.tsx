@@ -44,12 +44,14 @@ export function useUsageContext(): UsageContextValue {
 }
 
 export function useUsageAccess() {
-  const { access } = useContext(UsageContext);
+  const { access, client } = useContext(UsageContext);
   const state = useStore(access?.store ?? UNSUPPORTED);
   return {
     state,
     request: (source: AccessSource) => access?.request(source) ?? Promise.resolve(false),
     openSettings: () => access?.openSettings(),
     decline: () => access?.decline(),
+    /** Android's own Usage access list (the only place access can be switched off). */
+    openAndroidSettings: () => client?.openAccessSettings(),
   };
 }

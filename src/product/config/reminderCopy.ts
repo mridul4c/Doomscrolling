@@ -1,0 +1,15 @@
+/** What the notifications say. Short, calm, no pressure and no health claims. */
+export const reminderCopy = {
+  morning: {
+    title: 'Day {day}: {task}',
+    body: 'Your task for today is ready. It takes just a couple of minutes.',
+  },
+  evening: {
+    title: 'Evening check-in',
+    body: 'How did today go? Mark your task and see your score.',
+  },
+  trial: {
+    title: 'Your free trial ends tomorrow',
+    body: 'Your plan renews automatically after that. You can cancel any time in Google Play.',
+  },
+} as const;

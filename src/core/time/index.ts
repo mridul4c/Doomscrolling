@@ -8,4 +8,13 @@ export {
   weekdayIndex,
   type LocalDate,
 } from './dates';
+export {
+  atLocalTime,
+  clockToMinutes,
+  formatClock,
+  isClockTime,
+  minutesToClock,
+  stepClock,
+  type ClockTime,
+} from './clock';
 export { useLocalDate } from './useLocalDate';

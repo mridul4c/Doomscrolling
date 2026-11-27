@@ -23,6 +23,8 @@ export type UsageAccess = {
   openSettings: () => void;
   /** The explainer's "Not now" button. */
   decline: () => void;
+  /** "Delete all data": forgets that the user said "not now". */
+  reset: () => void;
 };
 
 type Track = (
@@ -117,6 +119,12 @@ export function createUsageAccess(deps: {
       }
       kv.set(DECLINED_KEY, '1');
       store.set({ ...state, explainer: null, declined: true });
+      settle(false);
+    },
+
+    reset: () => {
+      kv.remove(DECLINED_KEY);
+      store.set({ ...store.get(), explainer: null, declined: false });
       settle(false);
     },
   };

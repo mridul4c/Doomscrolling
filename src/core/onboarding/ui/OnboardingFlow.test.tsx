@@ -294,7 +294,10 @@ describe('OnboardingFlow', () => {
       'default',
       expect.objectContaining({ name: 'Daily reminders' }),
     );
-    expect(named('notification_permission')[0].params).toEqual({ granted: true });
+    expect(named('notification_permission')[0].params).toEqual({
+      granted: true,
+      source: 'onboarding',
+    });
     expect(named('onboarding_completed')).toHaveLength(1);
     expect(onboardingState.get().done).toBe(true);
   });

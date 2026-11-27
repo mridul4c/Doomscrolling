@@ -19,7 +19,7 @@ export interface AnalyticsEventMap {
   result_viewed: { source: 'self_reported'; years_bucket: number } | { source: 'measured' };
   /** The share sheet was opened. Android reports neither the target app nor completion. */
   result_shared: { format: 'story' | 'square' };
-  notification_permission: { granted: boolean };
+  notification_permission: { granted: boolean; source?: 'onboarding' | 'settings' };
   // Paywall funnel
   paywall_viewed: { variant: string; offering_id?: string };
   plan_selected: { package_id: string; offering_id?: string };

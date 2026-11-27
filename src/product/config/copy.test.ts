@@ -8,6 +8,9 @@ import { APP_NAMES, planSlots, TIME_BACK_STEPS } from './planTasks';
 import { quizConfig } from './quiz';
 import { planPreviewCopy, resultCopy } from './resultCopy';
 import { shareCopy } from './shareCopy';
+import { REMINDER_CHANNELS } from './reminders';
+import { reminderCopy } from './reminderCopy';
+import { settingsCopy } from './settingsCopy';
 import { usageCopy } from './usageCopy';
 
 // Add every product config module here as it lands (paywall copy, notifications, store text).
@@ -20,6 +23,9 @@ const copySources = {
   shareCopy,
   appCopy,
   usageCopy,
+  reminderCopy,
+  REMINDER_CHANNELS,
+  settingsCopy,
   planSlots,
   APP_NAMES,
   TIME_BACK_STEPS,

@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-export type TabIconName = 'today' | 'plan' | 'progress';
+export type TabIconName = 'today' | 'plan' | 'progress' | 'settings';
 
 /** Small vector icons for the tab bar (no icon font needed). */
 export function TabIcon({
@@ -43,6 +43,14 @@ export function TabIcon({
           <Rect x="4" y="12" width="4" height="8" rx="1" {...common} />
           <Rect x="10" y="7" width="4" height="13" rx="1" {...common} />
           <Rect x="16" y="3.5" width="4" height="16.5" rx="1" {...common} />
+        </>
+      ) : null}
+      {name === 'settings' ? (
+        <>
+          <Line x1="4" y1="7" x2="20" y2="7" {...common} />
+          <Line x1="4" y1="17" x2="20" y2="17" {...common} />
+          <Circle cx="9" cy="7" r="2.5" {...common} />
+          <Circle cx="15" cy="17" r="2.5" {...common} />
         </>
       ) : null}
     </Svg>

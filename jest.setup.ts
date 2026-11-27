@@ -8,9 +8,14 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
+  SchedulableTriggerInputTypes: { DATE: 'date' },
   setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
   getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
   requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+  scheduleNotificationAsync: jest.fn(() => Promise.resolve('id')),
+  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+  getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([])),
+  setNotificationHandler: jest.fn(),
 }));
 
 // In-memory stand-in for the native SQLite key-value store.
@@ -22,6 +27,10 @@ jest.mock('expo-sqlite/kv-store', () => {
       getItemSync: (key: string) => data.get(key) ?? null,
       setItemSync: (key: string, value: string) => void data.set(key, value),
       removeItemSync: (key: string) => data.delete(key),
+      clearSync: () => {
+        data.clear();
+        return true;
+      },
     },
   };
 });

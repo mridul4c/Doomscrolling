@@ -47,6 +47,14 @@ export default function TabsLayout() {
           tabBarButtonTestID: 'tab-progress',
         }}
       />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: appCopy.tabs.settings,
+          tabBarIcon: icon('settings'),
+          tabBarButtonTestID: 'tab-settings',
+        }}
+      />
     </Tabs>
   );
 }
