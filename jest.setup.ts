@@ -25,3 +25,13 @@ jest.mock('expo-sqlite/kv-store', () => {
     },
   };
 });
+
+jest.mock('react-native-view-shot', () => ({
+  captureRef: jest.fn(() => Promise.resolve('file:///cache/quitscroll-test-1.png')),
+  releaseCapture: jest.fn(),
+}));
+
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+  shareAsync: jest.fn(() => Promise.resolve()),
+}));

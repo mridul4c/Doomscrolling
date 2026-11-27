@@ -168,6 +168,10 @@ describe('the whole quiz, end to end', () => {
     expect(screen.getByTestId('result-years').props.children).toBe('10.5'); // 5 h × 50.5 y / 24
     await fireEvent.press(screen.getByTestId('step-cta'));
 
+    // Sharing is optional: skip straight through.
+    expect(screen.getByText('Share your number')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('step-cta'));
+
     expect(screen.getByText(/Your 30-day plan to win back 14 hours a week/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('step-cta'));
 

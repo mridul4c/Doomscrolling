@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 — M3 Share cards (2026-11-27)
+
+### Added
+
+- `core/share`: reusable share-card engine. Branded frame (dark gradient, accent glow, vector Q logo, footer), `CardText` that scales with the card and ignores the system font scale, a preview panel (sized to the space available, Story / Square toggle, Share button, error and "unavailable" messages) and the capture + share pipeline.
+- Capture: renders a separate full-size copy of the card off-screen and exports a PNG at exactly 1080 px wide (`captureRef` sizes are logical pixels, so the target is divided by `PixelRatio`). The Share button stays disabled until that copy has been laid out. Temp files are deleted at the next capture or 2 minutes after the share sheet opens.
+- Result card ("At this rate, I'll spend 12.6 years of my remaining life on my phone", days per year, an "estimate" line, call to action) and milestone cards for day 7 / 14 / 30 ("I won back 21 hours this month", optional streak), each in story (9:16) and square formats.
+- Onboarding step 13, "Share your number" (the quiz is now 15 steps); sharing is optional.
+- Milestone share route `(app)/milestone/[day]?hours=…&streak=…` (parameters validated; behind the paywall gate). Dev builds get preview buttons on the Today placeholder; Today (M5) will open it with real numbers.
+- Analytics: `result_shared {format}` and `milestone_shared {milestone, format}` (they fire when the share sheet opens: Android does not report the chosen app or completion).
+- `brand.storeUrl` (empty until the Play listing exists) is appended to card footers when set.
+- Tests: size and scaling maths, capture options and cleanup, the panel's ready/disabled/error/unavailable states and format switching, both cards, both share screens, parameter validation, and the milestone route through the real router.
+
+### Changed
+
+- `StepLayout` takes `scroll={false}` for steps that size themselves to the space available.
+- Jest mocks for `react-native-view-shot` and `expo-sharing`.
+
 ## 0.2.0 — M2 Onboarding quiz (2026-11-27)
 
 ### Added

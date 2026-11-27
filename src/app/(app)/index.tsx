@@ -1,21 +1,41 @@
+import { useRouter } from 'expo-router';
+
 import { Button, Screen, Text } from '@/core/ui';
 import { copy } from '@/product/config/copy';
 import { entitlementSource } from '@/product/entitlement';
 
 // Placeholder: M5 replaces this with the Today screen.
 export default function TodayPlaceholder() {
+  const router = useRouter();
   const { title, body } = copy.placeholders.app;
   return (
     <Screen style={{ justifyContent: 'center', gap: 16 }}>
       <Text variant="title">{title}</Text>
       <Text color="textMuted">{body}</Text>
       {__DEV__ ? (
-        <Button
-          label="Lock again (dev only)"
-          variant="secondary"
-          onPress={entitlementSource.revoke}
-          testID="dev-lock"
-        />
+        <>
+          {/* Dev-only: preview the milestone share cards with sample numbers. */}
+          {([7, 14, 30] as const).map((day) => (
+            <Button
+              key={day}
+              variant="secondary"
+              label={`Milestone card, day ${day} (dev only)`}
+              onPress={() =>
+                router.push({
+                  pathname: '/milestone/[day]',
+                  params: { day: String(day), hours: String(day * 0.7), streak: String(day) },
+                })
+              }
+              testID={`dev-milestone-${day}`}
+            />
+          ))}
+          <Button
+            label="Lock again (dev only)"
+            variant="ghost"
+            onPress={entitlementSource.revoke}
+            testID="dev-lock"
+          />
+        </>
       ) : null}
     </Screen>
   );

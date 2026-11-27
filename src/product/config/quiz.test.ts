@@ -27,13 +27,14 @@ describe('quiz config', () => {
     expect(validateOnboardingConfig(quizConfig)).toEqual([]);
   });
 
-  it('runs hook → … → notifications, 14 steps, analysing before the result', () => {
+  it('runs hook → … → notifications, 15 steps, analysing before the result and sharing after it', () => {
     const flow = quizConfig.flows.control;
-    expect(flow).toHaveLength(14);
+    expect(flow).toHaveLength(15);
     expect(flow[0]).toBe(STEP.hook);
     expect(flow[flow.length - 1]).toBe(STEP.notifications);
     expect(flow.indexOf(STEP.analyzing)).toBeLessThan(flow.indexOf(STEP.result));
-    expect(flow.indexOf(STEP.result)).toBeLessThan(flow.indexOf(STEP.planPreview));
+    expect(flow.indexOf(STEP.result)).toBeLessThan(flow.indexOf(STEP.shareResult));
+    expect(flow.indexOf(STEP.shareResult)).toBeLessThan(flow.indexOf(STEP.planPreview));
   });
 
   it('has a renderer for every custom step', () => {

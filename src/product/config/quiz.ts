@@ -7,8 +7,7 @@ import { STEP } from './ids';
  * The quiz. Step definitions are keyed by id; `flows` are ordered lists of ids, so steps can be
  * reordered, removed or A/B tested here without touching code. Add a flow (e.g. `b`) to test it.
  *
- * Funnel order (the paywall is the (paywall) route that follows `notifications`; the share-card
- * step is added in M3).
+ * Funnel order (the paywall is the (paywall) route that follows `notifications`).
  */
 export const quizConfig: OnboardingConfig = {
   steps: {
@@ -151,6 +150,7 @@ export const quizConfig: OnboardingConfig = {
       durationMs: 4000,
     },
     [STEP.result]: { id: STEP.result, type: 'custom', component: 'result' },
+    [STEP.shareResult]: { id: STEP.shareResult, type: 'custom', component: 'share_result' },
     [STEP.planPreview]: { id: STEP.planPreview, type: 'custom', component: 'plan_preview' },
     [STEP.notifications]: {
       id: STEP.notifications,
@@ -177,6 +177,7 @@ export const quizConfig: OnboardingConfig = {
       STEP.commitment,
       STEP.analyzing,
       STEP.result,
+      STEP.shareResult,
       STEP.planPreview,
       STEP.notifications,
     ],

@@ -9,7 +9,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | — | Plan | Approved 2026-11-27 |
 | 1 | Foundation | **Done — awaiting your go-ahead** |
 | 2 | Onboarding quiz | **Done — awaiting your go-ahead** |
-| 3 | Share cards | Not started |
+| 3 | Share cards | **Done — awaiting your go-ahead** |
 | 4 | Paywall (RevenueCat) | Not started |
 | 5 | Core app | Not started |
 | 6 | Android screen time | Not started |
@@ -169,6 +169,10 @@ days_per_year   = daily_hours × 365 / 24
 - Scope: `core/share` engine; fixed-size offscreen render (1080×1920 story + 1080×1080 square), result card, milestone card (7/14/30), share sheet, `result_shared` / `milestone_shared` events.
 - Risks handled: font loading before capture, Android view-shot quirks, temp-file cleanup.
 - Needs: logo/wordmark, decision on `expo-sharing`.
+- **Result (2026-11-27):** done. `core/share` (card frame, scaling text, preview panel, capture + share), result card and day 7/14/30 milestone cards in story (1080×1920) and square (1080×1080), a "Share your number" step (screen 13, so the quiz is now 15 steps), and a milestone share route `(app)/milestone/[day]` that Today (M5) will open with real numbers. 32 Jest suites / 195 tests, tsc, ESLint, Prettier, `expo-doctor`, `expo export`, `expo prebuild` pass. The permission list is unchanged (no storage permissions).
+- **How capture works:** the shared image is a separate full-size copy of the card rendered off-screen, so the visible preview can be any size. `captureRef` sizes are in logical pixels, so the target is divided by the device pixel ratio to get exactly 1080 px. The PNG goes to the app cache and is deleted at the next capture or two minutes after the sheet opens (not at once: the receiving app reads it after the user picks it). Text on cards ignores the system font scale so the image looks the same on every phone.
+- **Not verifiable here (needs your phone):** that the off-screen card captures correctly on Android (`collapsable={false}`, laid out at `left: -10000`), the image sharpness, and the share sheet itself. Android never says which app was chosen or whether the user finished, so `result_shared` / `milestone_shared` mean "share sheet opened", with a `format` of `story` or `square`.
+- **Placeholders:** the Q logo is vector and generic; no store URL on cards until the Play listing exists (set `brand.storeUrl`). Dev builds show three "Milestone card, day N (dev only)" buttons on the Today placeholder to preview the milestone cards.
 
 **M4 — Paywall**
 - Scope: RC configure + offerings, paywall (§3.5), exit offer, `useEntitlement()`, guards, restore, lifecycle states, all paywall analytics events.

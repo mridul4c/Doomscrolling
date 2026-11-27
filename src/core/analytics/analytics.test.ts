@@ -50,7 +50,7 @@ describe('createAnalytics', () => {
     const good = fakeProvider('good');
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    createAnalytics([bad, good]).track('result_shared', {});
+    createAnalytics([bad, good]).track('result_shared', { format: 'story' });
 
     expect(good.logEvent).toHaveBeenCalledTimes(1);
     warn.mockRestore();

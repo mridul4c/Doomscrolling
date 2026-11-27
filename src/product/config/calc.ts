@@ -69,3 +69,7 @@ export const COMMITMENT_REDUCTION: Record<CommitmentId, number> = {
 
 export const PLAN_DAYS = 30;
 export const DAYS_PER_WEEK = 7;
+
+/** Days on which the app offers a milestone share card. */
+export const MILESTONE_DAYS = [7, 14, 30] as const;
+export type MilestoneDay = (typeof MILESTONE_DAYS)[number];

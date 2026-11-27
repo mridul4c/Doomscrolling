@@ -61,6 +61,7 @@ export const STEP = {
   commitment: 'commitment',
   analyzing: 'analyzing',
   result: 'result',
+  shareResult: 'share_result',
   planPreview: 'plan_preview',
   notifications: 'notifications',
 } as const;

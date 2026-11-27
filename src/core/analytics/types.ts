@@ -17,7 +17,8 @@ export interface AnalyticsEventMap {
   onboarding_answer: { step_id: string; step_index: number; answer: string };
   onboarding_completed: { variant?: string; duration_s?: number };
   result_viewed: { source: 'self_reported'; years_bucket: number } | { source: 'measured' };
-  result_shared: { channel?: string };
+  /** The share sheet was opened. Android reports neither the target app nor completion. */
+  result_shared: { format: 'story' | 'square' };
   notification_permission: { granted: boolean };
   // Paywall funnel
   paywall_viewed: { variant: string; offering_id?: string };
