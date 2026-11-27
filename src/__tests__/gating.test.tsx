@@ -1,6 +1,7 @@
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 
-import { completeOnboarding, onboardingProgress } from '@/core/onboarding/progress';
+import { completeOnboarding, initOnboardingState, resetOnboarding } from '@/core/onboarding';
+import { createMemoryKv } from '@/core/storage';
 import { entitlementSource } from '@/product/entitlement';
 
 jest.mock('@/product/config/fonts', () => ({ fontSources: {} }));
@@ -13,7 +14,8 @@ jest.mock('expo-splash-screen', () => ({
 
 describe('route gating', () => {
   beforeEach(() => {
-    onboardingProgress.set({ ready: true, done: false });
+    initOnboardingState(createMemoryKv());
+    resetOnboarding();
     entitlementSource.revoke();
   });
 
@@ -21,7 +23,7 @@ describe('route gating', () => {
     await renderRouter('./src/app');
 
     // New user starts in onboarding.
-    expect(await screen.findByTestId('onboarding-start')).toBeTruthy();
+    expect(await screen.findByText('Your phone is taking more than you think.')).toBeTruthy();
 
     // Finishing onboarding without an entitlement lands on the paywall.
     await act(() => completeOnboarding());

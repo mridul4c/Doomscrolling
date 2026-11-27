@@ -13,8 +13,10 @@ import { bootstrapAnalytics } from '@/product/analytics/bootstrap';
 import { brand } from '@/product/config/brand';
 import { fontSources } from '@/product/config/fonts';
 import { entitlementSource } from '@/product/entitlement';
+import { bootstrapStorage } from '@/product/storage';
 
 void SplashScreen.preventAutoHideAsync();
+bootstrapStorage();
 bootstrapAnalytics();
 
 function GatedStack() {

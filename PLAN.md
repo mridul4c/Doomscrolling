@@ -8,7 +8,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 |---|-----------|--------|
 | — | Plan | Approved 2026-11-27 |
 | 1 | Foundation | **Done — awaiting your go-ahead** |
-| 2 | Onboarding quiz | Not started |
+| 2 | Onboarding quiz | **Done — awaiting your go-ahead** |
 | 3 | Share cards | Not started |
 | 4 | Paywall (RevenueCat) | Not started |
 | 5 | Core app | Not started |
@@ -111,12 +111,12 @@ years_on_phone  = daily_hours × remaining_years / 24
 days_per_year   = daily_hours × 365 / 24
 ```
 - Slider caps at 12 ("12+"). Rounded to 1 decimal for display; unit tests cover boundaries, every age bucket, and 0/12+ hours.
-- Per-goal equivalents: `goalEquivalents` config (hours-per-unit + copy template per "time back" choice, e.g. languages ≈ 600 h each). Wording is "enough time to…", with a small-print line: *"Estimate from your answers and an 80-year life expectancy."* Constants flagged as approximations so copy stays defensible.
+- Per-goal equivalents: `GOAL_EQUIVALENTS` config (hours-per-unit + singular/plural copy per "time back" choice). **Computed per year**, not over the remaining life ("That's enough time every year to learn the basics of 10 new languages"): your "3 languages" example only works at a per-year scale. Hours-per-unit are rough approximations, kept ≤ 365 so even 1 h/day yields at least one unit; the small print reads *"An estimate from your answers and an 80-year life expectancy."*
 - Note: the formula uses all 24 h of a day (share of remaining life), not waking hours. I implement exactly as specified.
 
 ### 3.2 Plan personalisation
-- 30 task templates, each tagged (`goal`, `scrollWindow`, `apps`, `commitment`, `timeBack`, `difficulty`). A deterministic selector fills each day slot from candidates by tag match score, with difficulty ramped by commitment level. "Replace one scroll session with a step from your goal" is parameterised by goal/time-back (e.g. fitness → "10-minute walk").
-- Same input → same plan (unit-tested snapshots).
+- **Built in M2** (the plan preview needs it). 30 day-slots, each with a default task and optional tagged variants (`goals`, `scrollWindows`, `apps`) plus a `difficulty` of 1–3. A tagged variant only qualifies when the answers match; best match score wins; ties go to the difficulty closest to the user's commitment (casual 1, serious 2, all-in 3). Placeholders `{app}` and `{timeBackStep}` come from the quiz, e.g. fitness → "a 10-minute walk or workout".
+- Same input → same plan (unit-tested).
 
 ### 3.3 Target, score, streak (**proposals — please confirm**)
 - **Baseline** = measured 7-day average (if usage access granted) else self-reported hours.
@@ -160,6 +160,10 @@ days_per_year   = daily_hours × 365 / 24
 - Scope: 16 screens (hook, 9 questions, analysing, result, share-card slot, plan preview, notification explainer, paywall slot), progress bar, Reanimated transitions, haptics, answer persistence + resume after kill, `calc.ts` with tests, analysing screen (3–5 s, ticking checklist), result screen with big-number styling.
 - Tests: calc, config integrity, copy lint, RNTL for select/multi/slider steps and resume.
 - Needs: Lottie assets (or I use placeholders), decisions 5–6.
+- **Result (2026-11-27):** done. 14-step flow: hook, age (with the under-18 gate), screen time, scroll times, apps, feeling, time back, goal, past attempts, commitment, analysing, result, plan preview, notification explainer. The paywall is the `(paywall)` route that follows. 26 Jest suites / 154 tests (including a full hook-to-completion run over the real quiz config), tsc, ESLint, Prettier, `expo-doctor`, `expo export`, `expo prebuild` all pass.
+- **Layout check:** every step fits a 360×640 viewport (status bar 24 + 3-button nav 48) with no scrolling, measured in an out-of-repo web render with the real Manrope font. It approximates Android; re-check on a real phone (emoji and font metrics differ).
+- **Moved or deferred:** the 30-task plan and its selector were pulled forward from M5. The share-card step (screen 13) is added in M3, so the funnel has 14 steps until then. "Check my real number" is configured but stays hidden until the M6 module supplies the measuring handler. No Lottie art yet (type-only screens).
+- **Added:** `expo-asset` (required peer of `expo-font` and `expo-sqlite`), one analytics event `notification_permission {granted}`, a `question` text variant (28 pt) for onboarding titles.
 
 **M3 — Share cards**
 - Scope: `core/share` engine; fixed-size offscreen render (1080×1920 story + 1080×1080 square), result card, milestone card (7/14/30), share sheet, `result_shared` / `milestone_shared` events.

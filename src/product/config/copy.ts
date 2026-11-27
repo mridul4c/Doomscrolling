@@ -4,11 +4,8 @@
  */
 export const copy = {
   tagline: 'Win back the hours your phone is taking.',
+  onboarding: { back: 'Back', continue: 'Continue' },
   placeholders: {
-    onboarding: {
-      title: 'Your phone is taking more than you think.',
-      cta: 'Start',
-    },
     paywall: {
       title: 'Win back your time',
       body: 'Plans load from RevenueCat in a later milestone.',

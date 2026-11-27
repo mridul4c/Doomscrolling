@@ -1,9 +1,6 @@
 export { BANNED_COPY_PATTERNS, findCopyViolations, type CopyViolation } from './copyLint';
-export {
-  createLocalExperimentProvider,
-  type ExperimentProvider,
-  type KeyValueStore,
-} from './experiments';
+export { createLocalExperimentProvider, type ExperimentProvider } from './experiments';
+export { fillTemplate } from './template';
 export * from './onboarding';
 export {
   getRuntimeConfig,

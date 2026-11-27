@@ -1,7 +1,4 @@
-export type KeyValueStore = {
-  get: (key: string) => string | null;
-  set: (key: string, value: string) => void;
-};
+import type { KeyValueStore } from '../storage/kv';
 
 export type ExperimentProvider = {
   /** Sticky: a user keeps the variant they were first assigned. */
@@ -13,7 +10,7 @@ export type ExperimentProvider = {
  * by implementing `ExperimentProvider`; callers don't change.
  */
 export function createLocalExperimentProvider(
-  store: KeyValueStore,
+  store: Pick<KeyValueStore, 'get' | 'set'>,
   random: () => number = Math.random,
 ): ExperimentProvider {
   return {

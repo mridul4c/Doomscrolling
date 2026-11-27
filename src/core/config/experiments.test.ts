@@ -1,8 +1,14 @@
-import { createLocalExperimentProvider, type KeyValueStore } from './experiments';
+import type { KeyValueStore } from '../storage/kv';
+import { createLocalExperimentProvider } from './experiments';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v) };
+  return {
+    data,
+    get: (k) => data.get(k) ?? null,
+    set: (k, v) => void data.set(k, v),
+    remove: (k) => void data.delete(k),
+  };
 }
 
 describe('createLocalExperimentProvider', () => {

@@ -1,6 +1,6 @@
 {
   "name": "quitscroll",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -20,6 +20,7 @@
     "@react-native-firebase/crashlytics": "^27.2.0",
     "expo": "~58.1.0",
     "expo-application": "~58.1.2",
+    "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",

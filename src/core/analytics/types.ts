@@ -18,6 +18,7 @@ export interface AnalyticsEventMap {
   onboarding_completed: { variant?: string; duration_s?: number };
   result_viewed: { source: 'self_reported'; years_bucket: number } | { source: 'measured' };
   result_shared: { channel?: string };
+  notification_permission: { granted: boolean };
   // Paywall funnel
   paywall_viewed: { variant: string; offering_id?: string };
   plan_selected: { package_id: string; offering_id?: string };

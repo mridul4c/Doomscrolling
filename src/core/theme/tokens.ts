@@ -35,6 +35,8 @@ export const typography = {
   /** Hero numbers: years, hours, score. */
   display: { fontSize: 88, lineHeight: 92, letterSpacing: -2.5, weight: 'extrabold' },
   numeral: { fontSize: 56, lineHeight: 60, letterSpacing: -1.5, weight: 'extrabold' },
+  /** Onboarding question titles: one size down from `title` so every step fits a 5.5" phone. */
+  question: { fontSize: 28, lineHeight: 34, letterSpacing: -0.5, weight: 'extrabold' },
   title: { fontSize: 32, lineHeight: 38, letterSpacing: -0.6, weight: 'extrabold' },
   heading: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2, weight: 'semibold' },
   body: { fontSize: 17, lineHeight: 24, letterSpacing: 0, weight: 'regular' },

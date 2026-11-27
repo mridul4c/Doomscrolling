@@ -1,10 +1,10 @@
 import { useEntitlement } from '../entitlement/EntitlementProvider';
-import { useOnboardingProgress } from '../onboarding/progress';
+import { useOnboardingState } from '../onboarding/state';
 import { resolveGate, type GateRoute } from './resolveGate';
 
 export function useGateRoute(): GateRoute {
   const entitlement = useEntitlement();
-  const onboarding = useOnboardingProgress();
+  const onboarding = useOnboardingState();
   return resolveGate({
     storageReady: onboarding.ready,
     entitlementKnown: entitlement.status !== 'loading',

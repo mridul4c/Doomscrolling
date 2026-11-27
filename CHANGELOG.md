@@ -1,6 +1,27 @@
 # Changelog
 
+## 0.2.0 — M2 Onboarding quiz (2026-11-27)
+
+### Added
+
+- Config-driven quiz (`product/config/quiz.ts`): 14 steps from the hook to the notification explainer, with ordered `flows` so steps can be reordered or A/B tested by editing config. Variant assignment is sticky (SQLite key-value store) and sent as the `onboarding_variant` user property.
+- `core/onboarding` engine and screens: info, single-select (auto-advances), multi-select, 1–12+ hour slider (drag + screen-reader increment/decrement), 5-point scale, analysing screen (4 s, ticking checklist), notification explainer, custom-step registry. Progress bar, fade/slide transitions (Reanimated), haptics, Android back button, resume after the app is killed.
+- Under-18 gate: choosing "Under 18" shows a message and wipes all stored answers; no analytics event is sent for it.
+- Shock result: `years_on_phone = daily_hours × remaining_years / 24` as a pure function with constants in `product/config/calc.ts` (life expectancy 80, age midpoints, minimum remaining years). Also days per year and a per-year goal equivalent ("enough time every year to …"). Count-up reveal honours the system reduce-motion setting.
+- Plan preview: "Your 30-day plan to win back X hours a week", first three tasks, projected falling line chart (`core/charts`, `react-native-svg`).
+- 30-day plan content and deterministic personaliser (pulled forward from M5), plus target logic: day-30 target by commitment (casual 25%, serious 40%, all-in 55%).
+- Notification permission flow (creates the Android channel first so the Android 13+ prompt appears).
+- Onboarding state persisted locally (`core/onboarding/state.ts`); the gate reads it, so finishing the quiz lands on the paywall route.
+- Analytics: `notification_permission` event. Slider answers are reported as 3-hour ranges and the result as a 2-year bucket; exact screen time and the exact years figure are never sent.
+- Tests: calc/targets/plan/answers, quiz config integrity (ids match typed lists, validator, copy lint over all quiz and plan copy), engine, state, chart path, every step type, and a full hook-to-completion run.
+
+### Changed
+
+- Jest uses Reanimated's resolver, and global mocks for haptics, notifications and the SQLite key-value store.
+- Added `expo-asset` (required peer of `expo-font` and `expo-sqlite`; it was only nested inside `expo`).
+
 ## 0.1.0 — M1 Foundation (2026-11-27)
+
 
 ### Added
 

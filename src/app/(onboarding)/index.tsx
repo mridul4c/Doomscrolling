@@ -1,14 +1,19 @@
-import { completeOnboarding } from '@/core/onboarding/progress';
-import { Button, Screen, Text } from '@/core/ui';
-import { copy } from '@/product/config/copy';
+import { Platform } from 'react-native';
 
-// Placeholder: M2 replaces this with the config-driven quiz.
-export default function OnboardingPlaceholder() {
-  const { title, cta } = copy.placeholders.onboarding;
+import { OnboardingFlow } from '@/core/onboarding';
+import { quizConfig } from '@/product/config/quiz';
+import { copy } from '@/product/config/copy';
+import { customSteps } from '@/product/features/onboarding/customSteps';
+import { experiments } from '@/product/storage';
+
+export default function Onboarding() {
   return (
-    <Screen style={{ justifyContent: 'center', gap: 24 }}>
-      <Text variant="title">{title}</Text>
-      <Button label={cta} onPress={completeOnboarding} testID="onboarding-start" />
-    </Screen>
+    <OnboardingFlow
+      config={quizConfig}
+      platform={Platform.OS === 'ios' ? 'ios' : 'android'}
+      experiments={experiments}
+      customSteps={customSteps}
+      labels={copy.onboarding}
+    />
   );
 }

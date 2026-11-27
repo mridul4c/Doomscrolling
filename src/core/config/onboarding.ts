@@ -11,7 +11,16 @@ type StepBase = {
   platforms?: Platform[];
 };
 
-export type Option = { id: string; label: string; emoji?: string };
+export type Option = {
+  id: string;
+  label: string;
+  emoji?: string;
+  /** Choosing this option stops the flow and shows a message (e.g. an age gate). */
+  endsFlow?: { title: string; body: string };
+};
+
+/** `grid` shows two columns (used automatically for more than 5 options so a step fits a 5.5" phone). */
+export type OptionLayout = 'list' | 'grid';
 
 export type InfoStep = StepBase & { type: 'info'; title: string; body?: string; cta: string };
 export type SingleSelectStep = StepBase & {
@@ -19,12 +28,14 @@ export type SingleSelectStep = StepBase & {
   title: string;
   subtitle?: string;
   options: Option[];
+  layout?: OptionLayout;
 };
 export type MultiSelectStep = StepBase & {
   type: 'multi';
   title: string;
   subtitle?: string;
   options: Option[];
+  layout?: OptionLayout;
   minSelect?: number;
   maxSelect?: number;
 };
@@ -39,6 +50,10 @@ export type SliderStep = StepBase & {
   unit: string;
   /** Label shown at the top of the range, e.g. "12+". */
   maxLabel?: string;
+  /** Shows a "measure it for me" button when the app provides a measuring handler. */
+  measureLabel?: string;
+  /** Analytics only: report the answer as a range of this width instead of the exact value. */
+  analyticsBucketSize?: number;
 };
 export type ScaleStep = StepBase & {
   type: 'scale';
@@ -59,6 +74,8 @@ export type PermissionStep = StepBase & {
   body: string;
   allowLabel: string;
   skipLabel: string;
+  /** Android notification channel name (needed before the Android 13+ permission prompt). */
+  channelName?: string;
 };
 /** Product-specific screen, looked up in the step registry by `component`. */
 export type CustomStep = StepBase & { type: 'custom'; component: string };
