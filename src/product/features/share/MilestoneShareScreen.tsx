@@ -13,9 +13,12 @@ import type { MilestoneParams } from './milestone';
 export function MilestoneShareScreen({
   params,
   onClose,
+  onShared,
 }: {
   params: MilestoneParams;
   onClose: () => void;
+  /** Called when the share sheet was opened. */
+  onShared?: () => void;
 }) {
   const copy = shareCopy.screen;
   const { spacing } = useTheme();
@@ -46,7 +49,10 @@ export function MilestoneShareScreen({
             streakDays={params.streakDays}
           />
         )}
-        onShared={(format) => track('milestone_shared', { milestone: params.milestone, format })}
+        onShared={(format) => {
+          track('milestone_shared', { milestone: params.milestone, format });
+          onShared?.();
+        }}
       >
         <Button variant="ghost" label={copy.close} onPress={onClose} testID="milestone-close" />
       </ShareCardPanel>

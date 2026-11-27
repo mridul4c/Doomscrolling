@@ -8,6 +8,7 @@ Habit app that helps people cut mindless phone scrolling. Android first (Expo + 
 npm install
 npm run check        # typecheck + lint + prettier + tests (run before every commit)
 npm test             # Jest
+npm run test:tz      # date/streak tests in four time zones (Node reads TZ at start-up)
 npm start            # Metro for the dev client (needs a development build installed)
 ```
 

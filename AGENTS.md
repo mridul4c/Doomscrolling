@@ -50,3 +50,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - Screen-time data (per-app usage, daily totals) never goes into analytics params.
 - Before declaring a milestone done: `npm run check`, update the `PLAN.md` status table and `CHANGELOG.md`, then stop for the owner's go-ahead.
 - Typecheck note: TypeScript 6 does not auto-load `@types/*`; test globals come from `"types": ["jest", "node"]` in `tsconfig.json`.
+- Tests that depend on the time zone or daylight saving go in `*.tz.test.ts`; they run once per zone through `npm run test:tz` (setting `process.env.TZ` inside a test does nothing). Never `await`-less `act(...)`: an un-awaited `act` silently breaks the next render in the same file. Avoid `jest.restoreAllMocks()` in tests that touch React Native mocks; restore only the spy you created.

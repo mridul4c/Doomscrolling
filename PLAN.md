@@ -11,7 +11,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 2 | Onboarding quiz | **Done — awaiting your go-ahead** |
 | 3 | Share cards | **Done — awaiting your go-ahead** |
 | 4 | Paywall (RevenueCat) | **Done in code — needs your Play/RevenueCat setup and device test** |
-| 5 | Core app | Not started |
+| 5 | Core app | **Done — awaiting your go-ahead** |
 | 6 | Android screen time | Not started |
 | 7 | Notifications + settings | Not started |
 | 8 | Legal + store prep | Not started |
@@ -187,6 +187,22 @@ days_per_year   = daily_hours × 365 / 24
 **M5 — Core app**
 - Scope: Today (score, task, streak, minutes saved), 30-day plan screen, urge button (60 s breathing/redirect, logs `urge_logged`), Progress (weekly chart vs baseline via `react-native-svg`, hours won, longest streak, urges resisted), manual check-in, milestone-card triggers.
 - Tests: score, streak (DST/day rollover), hours-won, plan selector.
+- **Result (2026-11-27):** done. 63 Jest suites / 464 tests plus a time-zone run in New York, Sydney, London and Kolkata (`npm run test:tz`), tsc, ESLint, Prettier, `expo-doctor`, `expo export`, `expo prebuild`. Not run on a device. Screens checked in a web render at 360×640 (tab bar and nav bar allowed for).
+- **Built:** a three-tab app (Today, Plan, Progress) plus the urge exercise, the screen-time check-in and the milestone share screen.
+  - **Today:** day N of 30, phone score ring, today's task with "Mark as done", streak, minutes saved, hours won, milestone card at day 7/14/30, a yesterday check-in prompt when it was missed, and a completed state after day 30. "I want to scroll" is pinned at the bottom so it is always in reach.
+  - **Plan:** all 30 days as done / today / missed / locked.
+  - **Progress:** hours won back, current and longest streak, urges resisted, tasks done, and the last 7 days as bars against your usual day and today's target.
+  - **Urge button:** 60-second paced breathing (4 s in, 1 s hold, 5 s out; six cycles) with a redirect idea from what you'd do with the time back. Finishing logs an urge resisted; stopping early (button or Android back) logs one that was not.
+  - **Check-in:** the manual screen-time fallback (0–16 h), for today or yesterday; saving again replaces the number.
+- **Data:** local SQLite with versioned migrations (`task_completions`, `urges`, `usage_daily`). `usage_daily` keeps manual check-ins and phone-tracked totals side by side, so M6 only has to write tracked rows; a tracked total wins over a manual one. The plan is stored as a snapshot when it starts, so an app update that rewords tasks never changes a plan in progress. Real SQL runs in the tests through Node's built-in SQLite.
+- **Definitions I used (change any of them):**
+  - **Day 1** is the day you first land in the app after the paywall. Day N unlocks on the Nth calendar day; missed days stay missed.
+  - **Streak:** days where that day's task was marked done. It stays alive through today until midnight.
+  - **Hours won back:** for each day with a screen-time number, baseline minus actual (never negative). Days with no number count for nothing.
+  - **Minutes saved today:** shown only once you have today's number (a check-in), not from a partly finished day.
+  - **Check-in slider** starts at your baseline, so saving without moving it gives a score of about 50.
+- **Dev builds only:** the Today screen has a developer section (jump to the next day, reset the clock, preview the milestone cards, lock the app) so streaks, milestones and day 30 can be tried on a phone in minutes.
+- **For M6:** per-app tracked totals and the "tracked beats manual" rule are in place; the Today score is live from whatever total exists for today.
 
 **M6 — Android screen time**
 - Scope: Kotlin module (§3.4), explainer + deep-link flow, per-app daily tracking for the picked apps, fallback, `usage_access_granted/denied`, "Check my real number" in onboarding wired to it.

@@ -73,3 +73,11 @@ export const DAYS_PER_WEEK = 7;
 /** Days on which the app offers a milestone share card. */
 export const MILESTONE_DAYS = [7, 14, 30] as const;
 export type MilestoneDay = (typeof MILESTONE_DAYS)[number];
+
+/** Phone score: 100 at or under today's target, this at the baseline, 0 at ZERO_MULTIPLE × baseline. */
+export const SCORE_AT_BASELINE = 50;
+export const SCORE_ZERO_MULTIPLE = 1.5;
+
+/** The urge exercise: a 60-second paced-breathing pause. One cycle is in + hold + out. */
+export const URGE_EXERCISE_SECONDS = 60;
+export const BREATH = { inhaleMs: 4000, holdMs: 1000, exhaleMs: 5000 } as const;

@@ -1,0 +1,108 @@
+import { createStore, type Store } from '@/core/state/store';
+import type { KeyValueStore, SqlDb } from '@/core/storage';
+import { toLocalDate, type LocalDate } from '@/core/time';
+
+import type { Answers } from '@/core/onboarding';
+import { parseQuizProfile } from '../domain/answers';
+import { createPlanState, type PlanState } from '../domain/planState';
+import type { UsageRow } from '../domain/progress';
+import {
+  clearPlanStorage,
+  loadHandledMilestones,
+  loadPlanState,
+  saveHandledMilestones,
+  savePlanState,
+} from './planStore';
+import {
+  clearAll,
+  insertCompletion,
+  insertUrge,
+  listCompletions,
+  listUrges,
+  listUsageTotals,
+  upsertUsage,
+  type CompletionRow,
+  type UrgeRow,
+} from './repository';
+
+export type AppSnapshot = {
+  plan: PlanState | null;
+  completions: CompletionRow[];
+  urges: UrgeRow[];
+  usage: UsageRow[];
+  handledMilestones: number[];
+};
+
+export type AppData = {
+  store: Store<AppSnapshot>;
+  /** Starts the 30 days (today is day 1) the first time the app opens after onboarding. */
+  ensurePlan: (answers: Answers) => PlanState;
+  completeTask: (planDay: number) => void;
+  logUrge: (urge: { resisted: boolean; durationS: number }) => void;
+  saveCheckin: (date: LocalDate, hours: number) => void;
+  markMilestoneHandled: (milestone: number) => void;
+  /** "Reset plan": clears the plan and its history but keeps the quiz answers. */
+  resetPlan: () => void;
+};
+
+/** All of the app's local data behind one small, synchronous API. */
+export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => Date }): AppData {
+  const { db, kv, now = () => new Date() } = deps;
+
+  const read = (): AppSnapshot => ({
+    plan: loadPlanState(kv),
+    completions: listCompletions(db),
+    urges: listUrges(db),
+    usage: listUsageTotals(db),
+    handledMilestones: loadHandledMilestones(kv),
+  });
+  const store = createStore<AppSnapshot>(read());
+  const refresh = () => store.set(read());
+  const today = () => toLocalDate(now());
+
+  return {
+    store,
+
+    ensurePlan: (answers) => {
+      const existing = store.get().plan;
+      if (existing) return existing;
+      const plan = createPlanState(parseQuizProfile(answers), today());
+      savePlanState(kv, plan);
+      refresh();
+      return plan;
+    },
+
+    completeTask: (planDay) => {
+      insertCompletion(db, planDay, today(), now().getTime());
+      refresh();
+    },
+
+    logUrge: ({ resisted, durationS }) => {
+      insertUrge(db, { date: today(), at: now().getTime(), resisted, durationS });
+      refresh();
+    },
+
+    saveCheckin: (date, hours) => {
+      upsertUsage(db, {
+        localDate: date,
+        packageName: '',
+        ms: Math.max(0, hours) * 3_600_000,
+        source: 'manual',
+      });
+      refresh();
+    },
+
+    markMilestoneHandled: (milestone) => {
+      const handled = new Set(store.get().handledMilestones);
+      handled.add(milestone);
+      saveHandledMilestones(kv, [...handled]);
+      refresh();
+    },
+
+    resetPlan: () => {
+      clearAll(db);
+      clearPlanStorage(kv);
+      refresh();
+    },
+  };
+}

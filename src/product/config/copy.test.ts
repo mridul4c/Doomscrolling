@@ -3,6 +3,7 @@ import { findCopyViolations } from '@/core/config';
 import { brand } from './brand';
 import { AGE_MIDPOINTS, GOAL_EQUIVALENTS } from './calc';
 import { copy } from './copy';
+import { appCopy } from './appCopy';
 import { APP_NAMES, planSlots, TIME_BACK_STEPS } from './planTasks';
 import { quizConfig } from './quiz';
 import { planPreviewCopy, resultCopy } from './resultCopy';
@@ -16,6 +17,7 @@ const copySources = {
   resultCopy,
   planPreviewCopy,
   shareCopy,
+  appCopy,
   planSlots,
   APP_NAMES,
   TIME_BACK_STEPS,

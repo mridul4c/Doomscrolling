@@ -13,6 +13,8 @@ import { LoadingScreen } from '@/core/ui';
 import { bootstrapAnalytics } from '@/product/analytics/bootstrap';
 import { brand } from '@/product/config/brand';
 import { fontSources } from '@/product/config/fonts';
+import { appData } from '@/product/data';
+import { AppDataProvider } from '@/product/data/context';
 import { purchases } from '@/product/purchases';
 import { bootstrapStorage } from '@/product/storage';
 
@@ -59,8 +61,10 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider overrides={brand.theme}>
           <EntitlementProvider source={purchases.source}>
-            <StatusBar style="light" />
-            <GatedStack />
+            <AppDataProvider data={appData}>
+              <StatusBar style="light" />
+              <GatedStack />
+            </AppDataProvider>
           </EntitlementProvider>
         </ThemeProvider>
       </SafeAreaProvider>

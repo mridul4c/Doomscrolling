@@ -3,9 +3,11 @@ import type {
   OptionLayout,
   SingleSelectStep,
   MultiSelectStep,
-  SliderStep,
   StepConfig,
 } from '../config/onboarding';
+
+/** What a slider needs to snap a touch position to a value. */
+export type SliderRange = { min: number; max: number; step: number; maxLabel?: string };
 
 export type AnswerValue = string | string[] | number;
 export type Answers = Record<string, AnswerValue>;
@@ -68,7 +70,7 @@ export function resolveStartIndex(steps: StepConfig[], savedStepId: string | nul
   return index >= 0 ? index : 0;
 }
 
-export function sliderLabel(step: SliderStep, value: number): string {
+export function sliderLabel(step: SliderRange, value: number): string {
   return value >= step.max && step.maxLabel ? step.maxLabel : formatSliderValue(value);
 }
 
@@ -76,7 +78,7 @@ export function formatSliderValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-export function snapSliderValue(step: SliderStep, ratio: number): number {
+export function snapSliderValue(step: SliderRange, ratio: number): number {
   const clamped = Math.min(1, Math.max(0, ratio));
   const steps = Math.round((clamped * (step.max - step.min)) / step.step);
   return Math.min(step.max, Math.max(step.min, step.min + steps * step.step));

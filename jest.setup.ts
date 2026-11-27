@@ -51,3 +51,33 @@ jest.mock('react-native-purchases', () => ({
   },
   LOG_LEVEL: { DEBUG: 'DEBUG', WARN: 'WARN' },
 }));
+
+// expo-sqlite backed by Node's built-in SQLite, so the app's real SQL runs under Jest.
+jest.mock('expo-sqlite', () => {
+  return {
+    openDatabaseSync: () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(':memory:');
+      return {
+        execSync: (sql: string) => db.exec(sql),
+        runSync: (sql: string, params: (string | number | null)[] = []) =>
+          db.prepare(sql).run(...params),
+        getAllSync: (sql: string, params: (string | number | null)[] = []) =>
+          db.prepare(sql).all(...params),
+        getFirstSync: (sql: string, params: (string | number | null)[] = []) =>
+          db.prepare(sql).get(...params) ?? null,
+        withTransactionSync: (task: () => void) => {
+          db.exec('BEGIN');
+          try {
+            task();
+            db.exec('COMMIT');
+          } catch (error) {
+            db.exec('ROLLBACK');
+            throw error;
+          }
+        },
+      };
+    },
+  };
+});

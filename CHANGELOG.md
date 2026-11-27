@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 — M5 Core app (2026-11-27)
+
+### Added
+
+- App after the paywall: tabs for **Today**, **Plan** and **Progress**.
+  - Today: day N of 30, phone score ring (live from today's screen time against the day's target), today's task with "Mark as done", streak, minutes saved, hours won, milestone card at day 7 / 14 / 30 (opens the share screen, goes away once shared or dismissed), a prompt to log a missed yesterday, a completed state after day 30. "I want to scroll" is pinned at the bottom.
+  - Plan: all 30 days with done / today / missed / locked.
+  - Progress: hours won back, current and longest streak, urges resisted, tasks done, a 7-day bar chart against your usual day and today's target.
+- Urge exercise (`/urge`): 60 seconds of paced breathing with a redirect idea; finishing logs an urge resisted, stopping early (button or Android back) logs one that was not. Uses real time, so backgrounding the app does not stretch it. Reduced-motion setting respected.
+- Manual screen-time check-in (`/checkin`): today or yesterday, replaces the earlier number.
+- Local database: versioned migrations and a small synchronous `SqlDb` layer (`core/storage`); tables `task_completions`, `urges`, `usage_daily` (manual and tracked totals side by side). The 30-day plan is stored as a snapshot when it starts.
+- `core/time`: calendar-date helpers (daylight-saving safe) and `useLocalDate`, which rolls over at local midnight and on returning to the app.
+- Reusable `Slider`, `ScoreRing` and `BarChart` in `core`.
+- Dev-only tools on Today: next day, reset clock, milestone previews, lock.
+- Tests: phone score, streaks, hours won, week series, plan state and day statuses, milestones, breathing phases, the Today model; SQL against real SQLite (Node's built-in); every screen; the router (tabs, urge, check-in, milestone); date and streak logic run in four time zones with `npm run test:tz` (included in `npm run check`).
+
+### Changed
+
+- The onboarding slider now uses the shared `Slider`.
+- `haptics` never throws, whatever the native side returns.
+- `jest` now ignores `*.tz.test.ts` in the normal run; `scripts/test-tz.mjs` runs them once per zone (Node reads `TZ` at process start).
+
 ## 0.4.0 — M4 Paywall (2026-11-27)
 
 ### Added
