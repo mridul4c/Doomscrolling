@@ -31,6 +31,14 @@ Quick check without spending a build (it fails with the message if something is 
 APP_VARIANT=production REVENUECAT_ANDROID_API_KEY=goog_xxx GOOGLE_SERVICES_JSON=./google-services.json npx expo config --type public > /dev/null && echo OK
 ```
 
+## 3a. A test build you can click through with no accounts (qa)
+
+`npx eas-cli@latest build --profile qa --platform android` makes a **standalone APK with a simulated store**: the paywall shows sample plans, "buying" works instantly, and the developer tools on Today (jump to the next day, milestone previews, lock again) are available. A thin label across the top of every screen says **QA BUILD · PURCHASES ARE SIMULATED**, and Settings shows "(QA build)" after the version. It needs no RevenueCat key, no Firebase file and no Play account, only the Expo login and project from section 1.
+
+It is for trying the app, never for release: it is not in the `submit` section of `eas.json`, it ignores every store key, and a production build can never be a QA build. Real purchases and real analytics can only be tested with the `preview` build below.
+
+To make one on your own computer instead (Android SDK and Node installed): `APP_VARIANT=qa npx expo prebuild --platform android`, then `cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a`. The APK is in `android/app/build/outputs/apk/release/`.
+
 ## 3. A production-like test build first (preview)
 
 1. `npx eas-cli@latest build --profile preview --platform android` builds an installable **APK** (same code, keys and config as production).

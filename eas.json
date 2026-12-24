@@ -25,6 +25,16 @@
       },
       "environment": "preview"
     },
+    "qa": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "qa"
+      },
+      "environment": "preview"
+    },
     "production": {
       "autoIncrement": true,
       "android": {

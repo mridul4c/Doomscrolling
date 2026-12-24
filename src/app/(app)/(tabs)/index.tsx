@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { recordError } from '@/core/analytics';
 
 import { advanceDevDays, resetDevClock } from '@/product/clock';
+import { devToolsEnabled } from '@/product/qa';
 import { TodayScreen } from '@/product/features/today/TodayScreen';
 import { purchases } from '@/product/purchases';
 
@@ -19,7 +20,7 @@ export default function Today() {
         })
       }
       devTools={
-        __DEV__
+        devToolsEnabled
           ? {
               nextDay: () => advanceDevDays(1),
               resetClock: resetDevClock,

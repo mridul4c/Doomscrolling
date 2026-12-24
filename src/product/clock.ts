@@ -1,27 +1,28 @@
 import { createStore, useStore } from '@/core/state/store';
 import { toLocalDate, useLocalDate, type LocalDate } from '@/core/time';
 
+import { devToolsEnabled } from './qa';
 import { kv } from './storage';
 
 const KEY = 'dev:dayOffset';
 const DAY_MS = 86_400_000;
 
 /** Dev builds can jump forward in time to try streaks, milestones and the 30-day plan. */
-const offsetDays = createStore<number>(__DEV__ ? Number(kv.get(KEY) ?? 0) || 0 : 0);
+const offsetDays = createStore<number>(devToolsEnabled ? Number(kv.get(KEY) ?? 0) || 0 : 0);
 
 /** The app's "now". Real time, plus a dev-only offset. */
 export function appNow(): Date {
-  return new Date(Date.now() + (__DEV__ ? offsetDays.get() * DAY_MS : 0));
+  return new Date(Date.now() + (devToolsEnabled ? offsetDays.get() * DAY_MS : 0));
 }
 
 export function advanceDevDays(days: number): void {
-  if (!__DEV__) return;
+  if (!devToolsEnabled) return;
   offsetDays.set((d) => d + days);
   kv.set(KEY, String(offsetDays.get()));
 }
 
 export function resetDevClock(): void {
-  if (!__DEV__) return;
+  if (!devToolsEnabled) return;
   offsetDays.set(0);
   kv.remove(KEY);
 }
@@ -37,7 +38,7 @@ const cache = new Map<number, () => Date>();
 function offsetKeyedNow(offset: number): () => Date {
   let fn = cache.get(offset);
   if (!fn) {
-    fn = () => new Date(Date.now() + (__DEV__ ? offset * DAY_MS : 0));
+    fn = () => new Date(Date.now() + (devToolsEnabled ? offset * DAY_MS : 0));
     cache.set(offset, fn);
   }
   return fn;

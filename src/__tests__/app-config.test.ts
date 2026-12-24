@@ -132,6 +132,38 @@ describe('app.config', () => {
     });
   });
 
+  describe('QA build', () => {
+    it('ignores every store key, so it can only use the simulated store', () => {
+      const config = loadConfig({
+        APP_VARIANT: 'qa',
+        GOOGLE_SERVICES_JSON: none,
+        REVENUECAT_ANDROID_API_KEY: 'goog_abc',
+        REVENUECAT_TEST_STORE_KEY: 'test_xyz',
+      });
+      expect(config.extra?.appVariant).toBe('qa');
+      expect(config.extra?.revenueCatApiKey).toBeNull();
+    });
+
+    it('is a standalone APK profile that is never submitted to Play', () => {
+      const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '../../eas.json'), 'utf8'));
+      expect(eas.build.qa).toMatchObject({
+        distribution: 'internal',
+        env: { APP_VARIANT: 'qa' },
+        android: { buildType: 'apk' },
+      });
+      expect(eas.build.qa.developmentClient).toBeUndefined();
+      expect(Object.keys(eas.submit)).toEqual(['production']);
+    });
+
+    it('can never be combined with a production profile', () => {
+      const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '../../eas.json'), 'utf8'));
+      for (const [name, profile] of Object.entries<{ env?: { APP_VARIANT?: string } }>(eas.build)) {
+        if (name === 'production') expect(profile.env?.APP_VARIANT).toBe('production');
+        else expect(profile.env?.APP_VARIANT).not.toBe('production');
+      }
+    });
+  });
+
   it('is version 1.0.0, the same as package.json, with the version code left to EAS', () => {
     const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
     expect(config.version).toBe(

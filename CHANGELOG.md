@@ -9,6 +9,10 @@
 - `docs/setup/release.md`: step-by-step from Expo login to Play rollout, with the free-plan limits and a troubleshooting table. `store/release-notes/en-US.txt`.
 - Tests: production-config guard, EAS profiles (app bundle, remote auto-incrementing version, draft internal submit), version equality, APK report parsing and rules, ELF alignment parsing.
 
+### Added (test build, 2026-12-24)
+
+- `qa` build type and EAS profile: a standalone test APK with a simulated store, the developer tools and a visible "QA build" label. Ignores store keys, is never submitted, cannot be a production build. Tests for the simulated-store switch, the label, the config and the EAS profile.
+
 ### Changed
 
 - Version is 1.0.0.

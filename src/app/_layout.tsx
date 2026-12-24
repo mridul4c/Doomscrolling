@@ -15,8 +15,10 @@ import { brand } from '@/product/config/brand';
 import { fontSources } from '@/product/config/fonts';
 import { appData } from '@/product/data';
 import { AppDataProvider } from '@/product/data/context';
+import { QaBadge } from '@/product/features/qa/QaBadge';
 import { UsageAccessExplainer } from '@/product/features/usage/UsageAccessExplainer';
 import { purchases } from '@/product/purchases';
+import { isQaBuild } from '@/product/qa';
 import { reminderService } from '@/product/reminders';
 import { RemindersProvider } from '@/product/reminders/context';
 import { usageAccess, usageClient } from '@/product/usage';
@@ -75,6 +77,7 @@ export default function RootLayout() {
                   <StatusBar style="light" />
                   <GatedStack />
                   <UsageAccessExplainer />
+                  <QaBadge enabled={isQaBuild} />
                 </RemindersProvider>
               </UsageProvider>
             </AppDataProvider>

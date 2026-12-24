@@ -16,6 +16,7 @@ import {
 } from '@/core/paywall';
 
 import { purchaseConfig } from './config/purchases';
+import { devToolsEnabled } from './qa';
 
 export type PurchasesStack = {
   source: EntitlementSource;
@@ -41,6 +42,7 @@ const unavailableClient: PurchasesClient = {
  */
 export function createPurchasesStack(
   apiKey: string | null = getRuntimeConfig().revenueCatApiKey,
+  fakeStoreAllowed: boolean = devToolsEnabled,
 ): PurchasesStack {
   if (apiKey) {
     void Purchases.setLogLevel(__DEV__ ? LOG_LEVEL.DEBUG : LOG_LEVEL.WARN);
@@ -56,8 +58,8 @@ export function createPurchasesStack(
       devControls: null,
     };
   }
-  if (__DEV__) {
-    const dev = createDevEntitlementSource();
+  if (fakeStoreAllowed) {
+    const dev = createDevEntitlementSource({ enabled: true });
     return {
       source: dev,
       client: createDevPurchasesClient({

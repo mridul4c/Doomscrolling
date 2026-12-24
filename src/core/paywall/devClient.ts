@@ -3,7 +3,7 @@ import type { PaywallOffering, PurchasesClient } from './types';
 
 /**
  * Fake store for dev builds with no RevenueCat key. The prices are test data and never reach a
- * release build (the product wires this in only under `__DEV__`).
+ * release build (the product wires this in only under `__DEV__` and in the QA build).
  */
 export function createDevPurchasesClient(
   options: { delayMs?: number; exitOfferingId?: string } = {},

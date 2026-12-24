@@ -32,6 +32,7 @@ Work top to bottom. Each item says how to check it. `[ ]` = you (or I, in a mile
 
 Run the scripts, in this order, on at least two phones (one Android 13+ and one older or a Samsung/Xiaomi). Note the phone, Android version and anything odd.
 
+- [ ] Quick look first: install the `qa` build (`docs/setup/release.md` §3a): simulated store, day-jump developer tools, no accounts needed.
 - [ ] `docs/setup/android-qa-test.md`: layout on a small phone, large text, TalkBack, offline, interruptions, Crashlytics.
 - [ ] `docs/setup/android-screen-time-test.md`: Usage access and accuracy against Digital Wellbeing.
 - [ ] `docs/setup/android-notifications-test.md`: reminders, trial reminder, Settings.

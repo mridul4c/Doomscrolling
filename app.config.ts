@@ -21,10 +21,13 @@ const firebaseEnabled = fs.existsSync(GOOGLE_SERVICES_FILE);
 // RevenueCat public SDK keys, supplied per build profile (EAS environment variables).
 // The Test Store key is honoured ONLY in development builds: RevenueCat deliberately crashes any
 // release build (including Play internal testing) that is configured with it.
+// The QA build never talks to a store: it uses the simulated one.
 const revenueCatApiKey =
-  (APP_VARIANT === 'development' ? process.env.REVENUECAT_TEST_STORE_KEY : undefined) ||
-  process.env.REVENUECAT_ANDROID_API_KEY ||
-  null;
+  APP_VARIANT === 'qa'
+    ? null
+    : (APP_VARIANT === 'development' ? process.env.REVENUECAT_TEST_STORE_KEY : undefined) ||
+      process.env.REVENUECAT_ANDROID_API_KEY ||
+      null;
 
 /**
  * A production build without these would ship an app that can never unlock (no store key) or that

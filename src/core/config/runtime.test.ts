@@ -19,6 +19,11 @@ describe('parseRuntimeConfig', () => {
     ).toEqual({ appVariant: 'production', firebaseEnabled: true, revenueCatApiKey: 'goog_abc' });
   });
 
+  it('knows the qa test build', () => {
+    expect(parseRuntimeConfig({ appVariant: 'qa' }).appVariant).toBe('qa');
+    expect(parseRuntimeConfig({ appVariant: 'preview' }).appVariant).toBe('preview');
+  });
+
   it('ignores unknown values and empty keys', () => {
     expect(
       parseRuntimeConfig({ appVariant: 'staging', firebaseEnabled: 'yes', revenueCatApiKey: '' }),

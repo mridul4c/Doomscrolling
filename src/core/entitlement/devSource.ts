@@ -2,13 +2,17 @@ import { createStore } from '../state/store';
 import { makeEntitlementState, type EntitlementSource, type EntitlementState } from './types';
 
 /**
- * In-memory stand-in for dev builds that have no RevenueCat key. `grant`/`revoke` exist only in
- * `__DEV__` builds so a release build can never unlock itself.
+ * In-memory stand-in for builds that have no RevenueCat key. `grant`/`revoke` work only when
+ * `enabled` (by default: `__DEV__` builds), so an ordinary release build can never unlock itself.
+ * The product also enables it for the separate, never-published QA build.
  */
-export function createDevEntitlementSource(): EntitlementSource & {
+export function createDevEntitlementSource(
+  options: { enabled?: boolean } = {},
+): EntitlementSource & {
   grant: () => void;
   revoke: () => void;
 } {
+  const enabled = options.enabled ?? __DEV__;
   const store = createStore<EntitlementState>(makeEntitlementState('none'));
   return {
     get: store.get,
@@ -16,13 +20,13 @@ export function createDevEntitlementSource(): EntitlementSource & {
     refresh: async () => {},
     retry: async () => {},
     apply: (state) => {
-      if (__DEV__) store.set(state);
+      if (enabled) store.set(state);
     },
     grant: () => {
-      if (__DEV__) store.set(makeEntitlementState('active'));
+      if (enabled) store.set(makeEntitlementState('active'));
     },
     revoke: () => {
-      if (__DEV__) store.set(makeEntitlementState('none'));
+      if (enabled) store.set(makeEntitlementState('none'));
     },
   };
 }

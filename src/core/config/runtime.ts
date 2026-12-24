@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 
-export type AppVariant = 'development' | 'preview' | 'production';
+/** `qa` is a standalone test build with a simulated store (never submitted to Google Play). */
+export type AppVariant = 'development' | 'preview' | 'production' | 'qa';
 
 export type RuntimeConfig = {
   appVariant: AppVariant;
@@ -13,7 +14,10 @@ export type RuntimeConfig = {
 export function parseRuntimeConfig(extra: Record<string, unknown> | undefined): RuntimeConfig {
   const variant = extra?.appVariant;
   return {
-    appVariant: variant === 'preview' || variant === 'production' ? variant : 'development',
+    appVariant:
+      variant === 'preview' || variant === 'production' || variant === 'qa'
+        ? variant
+        : 'development',
     firebaseEnabled: extra?.firebaseEnabled === true,
     revenueCatApiKey:
       typeof extra?.revenueCatApiKey === 'string' && extra.revenueCatApiKey.length > 0

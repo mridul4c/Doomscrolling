@@ -38,6 +38,8 @@ src/product/   QuitScroll-specific config and features
 
 ## Releasing
 
+Try the whole app on a phone without any accounts: build the `qa` profile (simulated store, developer tools): `docs/setup/release.md` §3a.
+
 Step-by-step (Expo login, keys, signing, Play upload, rollout): `docs/setup/release.md`. Checklist: `RELEASE_CHECKLIST.md`. After a `preview` build, check the APK with `node scripts/check-release-apk.mjs app.apk --version <version>` (needs the Android SDK; Node 22.18+).
 
 ## Legal pages
