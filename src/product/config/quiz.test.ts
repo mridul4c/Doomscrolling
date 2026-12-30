@@ -1,6 +1,7 @@
 import { validateOnboardingConfig } from '@/core/config';
 
 import { customSteps } from '../features/onboarding/customSteps';
+import { onboardingVisuals } from '../features/onboarding/visuals';
 import {
   APPS,
   COMMITMENTS,
@@ -13,6 +14,7 @@ import {
 } from './ids';
 import { AGE_MIDPOINTS, GOAL_EQUIVALENTS, COMMITMENT_REDUCTION, PLAN_DAYS } from './calc';
 import { APP_NAMES, planSlots, TIME_BACK_STEPS } from './planTasks';
+import { hookCopy } from './onboardingCopy';
 import { quizConfig } from './quiz';
 
 const optionIds = (stepId: string): string[] => {
@@ -27,14 +29,54 @@ describe('quiz config', () => {
     expect(validateOnboardingConfig(quizConfig)).toEqual([]);
   });
 
-  it('runs hook → … → notifications, 15 steps, analysing before the result and sharing after it', () => {
-    const flow = quizConfig.flows.control;
-    expect(flow).toHaveLength(15);
+  const flow = quizConfig.flows.control;
+  const before = (...ids: string[]) =>
+    ids.every((id, i) => i === 0 || flow.indexOf(ids[i - 1]) < flow.indexOf(id));
+
+  it('runs hook → … → notifications and has every step in the flow', () => {
+    expect(flow).toHaveLength(18);
     expect(flow[0]).toBe(STEP.hook);
     expect(flow[flow.length - 1]).toBe(STEP.notifications);
-    expect(flow.indexOf(STEP.analyzing)).toBeLessThan(flow.indexOf(STEP.result));
-    expect(flow.indexOf(STEP.result)).toBeLessThan(flow.indexOf(STEP.shareResult));
-    expect(flow.indexOf(STEP.shareResult)).toBeLessThan(flow.indexOf(STEP.planPreview));
+    expect([...flow].sort()).toEqual(Object.keys(quizConfig.steps).sort());
+  });
+
+  it('asks exactly the number of questions the first screen promises', () => {
+    const questions = flow.filter((id) =>
+      ['single', 'multi', 'scale', 'slider'].includes(quizConfig.steps[id].type),
+    );
+    expect(hookCopy.body).toContain(`${questions.length} quick questions`);
+  });
+
+  it('shows the cost, then the win, then the plan, then the promise, with nothing in between', () => {
+    const start = flow.indexOf(STEP.analyzing);
+    expect(flow.slice(start)).toEqual([
+      STEP.analyzing,
+      STEP.result,
+      STEP.winBack,
+      STEP.planPreview,
+      STEP.pledge,
+      STEP.notifications,
+    ]);
+  });
+
+  it('asks before it answers: each story follows the question it refers to', () => {
+    expect(before(STEP.apps, STEP.storyFeed, STEP.feeling)).toBe(true);
+    expect(before(STEP.pastAttempts, STEP.storyPlan, STEP.goal)).toBe(true);
+    expect(before(STEP.commitment, STEP.pledge)).toBe(true);
+  });
+
+  it('gives every question a progress segment and hides the bar on the moments', () => {
+    for (const id of flow) {
+      const step = quizConfig.steps[id];
+      const isQuestion = ['single', 'multi', 'scale', 'slider'].includes(step.type);
+      expect({ id, phase: !!step.phase }).toEqual({ id, phase: isQuestion });
+    }
+  });
+
+  it('has a picture for every visual', () => {
+    for (const step of Object.values(quizConfig.steps)) {
+      if ('visual' in step && step.visual) expect(onboardingVisuals[step.visual]).toBeDefined();
+    }
   });
 
   it('has a renderer for every custom step', () => {

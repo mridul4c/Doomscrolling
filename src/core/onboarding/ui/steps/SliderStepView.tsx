@@ -6,7 +6,7 @@ import { useTheme } from '../../../theme/theme';
 import { Button } from '../../../ui/Button';
 import { Slider } from '../../../ui/Slider';
 import { Text } from '../../../ui/Text';
-import { snapSliderValue, type MeasureResult } from '../../engine';
+import { sliderInsight, snapSliderValue, type MeasureResult } from '../../engine';
 import { StepLayout } from '../StepLayout';
 
 export function SliderStepView({
@@ -16,6 +16,7 @@ export function SliderStepView({
   onContinue,
   continueLabel,
   onMeasure,
+  onMeasured,
 }: {
   step: SliderStep;
   value: number;
@@ -24,10 +25,13 @@ export function SliderStepView({
   continueLabel: string;
   /** Provided by the app when it can measure the real value (Android usage access). */
   onMeasure?: () => Promise<MeasureResult>;
+  /** Called with the snapped value when it came from the phone rather than from the user. */
+  onMeasured?: (value: number) => void;
 }) {
   const { spacing } = useTheme();
   const [measuring, setMeasuring] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const insight = sliderInsight(step, value);
 
   const measure = async () => {
     if (!onMeasure || measuring) return;
@@ -36,7 +40,9 @@ export function SliderStepView({
     try {
       const result = await onMeasure();
       if (result.value !== null) {
-        onChange(snapSliderValue(step, (result.value - step.min) / (step.max - step.min)));
+        const snapped = snapSliderValue(step, (result.value - step.min) / (step.max - step.min));
+        onChange(snapped);
+        onMeasured?.(snapped);
       }
       setNote(result.note ?? null);
     } finally {
@@ -50,7 +56,7 @@ export function SliderStepView({
       subtitle={step.subtitle}
       footer={<Button label={continueLabel} onPress={onContinue} testID="step-cta" />}
     >
-      <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xxl }}>
+      <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xl }}>
         <Slider
           min={step.min}
           max={step.max}
@@ -61,6 +67,16 @@ export function SliderStepView({
           onChange={onChange}
           accessibilityLabel={step.title}
         />
+        {insight ? (
+          <Text
+            variant="bodyStrong"
+            color="accent"
+            style={{ textAlign: 'center' }}
+            testID="slider-insight"
+          >
+            {insight}
+          </Text>
+        ) : null}
         {onMeasure && step.measureLabel ? (
           <Button
             variant="secondary"

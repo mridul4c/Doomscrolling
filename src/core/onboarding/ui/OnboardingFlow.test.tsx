@@ -219,6 +219,31 @@ describe('OnboardingFlow', () => {
     );
   });
 
+  it('keeps measured screen time out of analytics entirely', async () => {
+    await renderFlow({ onMeasure: async () => ({ value: 8, note: 'Measured.' }) }, () =>
+      setOnboardingStep('hours'),
+    );
+    await fireEvent.press(screen.getByTestId('slider-measure'));
+    await advance(0);
+    await fireEvent.press(screen.getByTestId('step-cta'));
+    const answer = named('onboarding_answer').at(-1)!.params;
+    expect(answer).toMatchObject({ step_id: 'hours', answer: 'measured' });
+    expect(JSON.stringify(answer)).not.toMatch(/\b8\b|7-9/);
+    expect(onboardingState.get().answers['hours:source']).toBe('measured');
+  });
+
+  it('reports a range again if the user changes the measured value by hand', async () => {
+    await renderFlow({ onMeasure: async () => ({ value: 8 }) }, () => setOnboardingStep('hours'));
+    await fireEvent.press(screen.getByTestId('slider-measure'));
+    await advance(0);
+    await fireEvent(screen.getByTestId('slider'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    await fireEvent.press(screen.getByTestId('step-cta'));
+    expect(named('onboarding_answer').at(-1)!.params.answer).not.toBe('measured');
+    expect(onboardingState.get().answers['hours:source']).toBe('self_reported');
+  });
+
   it('keeps the estimate and explains why when nothing could be measured', async () => {
     await renderFlow(
       { onMeasure: async () => ({ value: null, note: 'Not enough history yet.' }) },
@@ -306,7 +331,10 @@ describe('OnboardingFlow', () => {
     await renderFlow({}, () => setOnboardingStep('notify'));
     await fireEvent.press(screen.getByTestId('permission-skip'));
 
-    expect(named('notification_permission')[0].params).toEqual({ granted: false });
+    expect(named('notification_permission')[0].params).toEqual({
+      granted: false,
+      source: 'onboarding',
+    });
     expect(onboardingState.get().done).toBe(true);
   });
 

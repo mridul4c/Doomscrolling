@@ -57,7 +57,7 @@ const buildConfig = (config: ConfigContext['config']): ExpoConfig => ({
   name: 'QuitScroll',
   slug: 'quitscroll',
   scheme: 'quitscroll',
-  version: '1.0.0',
+  version: '1.1.0',
   orientation: 'portrait',
   platforms: ['android', 'ios'],
   userInterfaceStyle: 'dark',

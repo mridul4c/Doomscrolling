@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { track } from '@/core/analytics';
-import type { CustomStepProps } from '@/core/onboarding';
+import type { Answers } from '@/core/onboarding';
 import { StepLayout } from '@/core/onboarding/ui/StepLayout';
 import { ShareCardPanel } from '@/core/share';
 import { Button } from '@/core/ui';
@@ -10,8 +10,8 @@ import { parseQuizProfile } from '@/product/domain/answers';
 import { computeShockResult } from '@/product/domain/calc';
 import { ResultCard } from '@/product/features/share/ResultCard';
 
-/** Onboarding step 13: preview the shock-result card and share it, or just continue. */
-export function ShareResultStep({ answers, next }: CustomStepProps) {
+/** Preview of the result card, opened from the result screen. Sharing is optional and off the main path. */
+export function ShareResult({ answers, onClose }: { answers: Answers; onClose: () => void }) {
   const copy = shareCopy.screen;
   const result = useMemo(() => computeShockResult(parseQuizProfile(answers)), [answers]);
 
@@ -38,7 +38,7 @@ export function ShareResultStep({ answers, next }: CustomStepProps) {
         )}
         onShared={(format) => track('result_shared', { format })}
       >
-        <Button variant="ghost" label={copy.continue} onPress={next} testID="step-cta" />
+        <Button variant="ghost" label={copy.close} onPress={onClose} testID="share-close" />
       </ShareCardPanel>
     </StepLayout>
   );

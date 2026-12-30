@@ -18,6 +18,9 @@ export const colors = {
   danger: '#FF5D6C',
   warning: '#FFC857',
   overlay: 'rgba(5, 8, 16, 0.72)',
+  /** Made-up content (the feed on the first screen): lines, and picture blocks. */
+  placeholder: '#4A5682',
+  placeholderMedia: '#303C64',
 } as const;
 
 export type ColorToken = keyof typeof colors;

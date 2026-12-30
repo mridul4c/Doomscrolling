@@ -189,6 +189,39 @@ describe('planReminders: free-trial reminder', () => {
   });
 });
 
+describe('planReminders: waiting to start', () => {
+  const finished = new Date(2026, 10, 27, 22, 15);
+  const waiting = { since: finished, firstTask: 'Turn off notifications for Instagram' };
+  const at = (now: Date, over: Partial<ReminderPlanInput> = {}) =>
+    planReminders(base({ plan: null, now, waiting, ...over }));
+
+  it('is two quiet reminders, the next evening and two days later, then nothing', () => {
+    const out = at(finished);
+    expect(out.map((r) => [r.id, toLocalDate(r.at), r.at.getHours()])).toEqual([
+      ['start:1', '2026-11-28', 19],
+      ['start:3', '2026-11-30', 19],
+    ]);
+    expect(at(new Date(2026, 11, 5))).toEqual([]);
+  });
+
+  it('counts from finishing the quiz, so reopening the paywall does not push them back', () => {
+    expect(at(new Date(2026, 10, 29, 9)).map((r) => r.id)).toEqual(['start:3']);
+  });
+
+  it('shows their own first task and no discount or pressure', () => {
+    const [first] = at(finished);
+    expect(first.body).toContain('Turn off notifications for Instagram');
+    expect(`${first.title} ${first.body}`).not.toMatch(
+      /%|off your|last chance|hurry|expires|offer/i,
+    );
+  });
+
+  it('respects reminders being off, and stops once the user has started', () => {
+    expect(at(finished, { prefs: { ...base().prefs, enabled: false } })).toEqual([]);
+    expect(ids(base())).not.toContain('start:1');
+  });
+});
+
 describe('plan fixture', () => {
   it('has 30 days to remind about', () => {
     expect(buildPlan(parseQuizProfile(quizAnswers))).toHaveLength(30);

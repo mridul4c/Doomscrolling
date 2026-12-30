@@ -7,7 +7,7 @@ import { createAnalytics, initAnalytics } from '@/core/analytics';
 import { ThemeProvider } from '@/core/theme';
 import { brand } from '@/product/config/brand';
 import { shareCopy } from '@/product/config/shareCopy';
-import { ShareResultStep } from '@/product/features/onboarding/ShareResultStep';
+import { ShareResult } from '@/product/features/onboarding/ShareResult';
 
 import { MilestoneCard } from './MilestoneCard';
 import { MilestoneShareScreen } from './MilestoneShareScreen';
@@ -99,22 +99,12 @@ describe('MilestoneCard', () => {
   });
 });
 
-describe('ShareResultStep', () => {
+describe('ShareResult', () => {
   const answers = { age: '25_34', screen_time: 6 };
 
   it('previews the card, shares it, and reports result_shared with the format', async () => {
     const next = jest.fn();
-    await render(
-      wrap(
-        <ShareResultStep
-          step={{ id: 'share_result', type: 'custom', component: 'share_result' }}
-          answers={answers}
-          variant="control"
-          next={next}
-          back={jest.fn()}
-        />,
-      ),
-    );
+    await render(wrap(<ShareResult answers={answers} onClose={next} />));
     await measure();
     expect(screen.getByText('Share your number')).toBeTruthy();
 
@@ -133,23 +123,13 @@ describe('ShareResultStep', () => {
       { name: 'result_shared', params: { format: 'story' } },
     ]);
     // Sharing is optional: Continue still moves on.
-    await fireEvent.press(screen.getByTestId('step-cta'));
+    await fireEvent.press(screen.getByTestId('share-close'));
     expect(next).toHaveBeenCalled();
   });
 
   it('does not report a share that failed', async () => {
     (captureRef as jest.Mock).mockRejectedValueOnce(new Error('nope'));
-    await render(
-      wrap(
-        <ShareResultStep
-          step={{ id: 'share_result', type: 'custom', component: 'share_result' }}
-          answers={answers}
-          variant="control"
-          next={jest.fn()}
-          back={jest.fn()}
-        />,
-      ),
-    );
+    await render(wrap(<ShareResult answers={answers} onClose={jest.fn()} />));
     await measure();
     await fireEvent.press(screen.getByTestId('share-button'));
     await act(async () => {});

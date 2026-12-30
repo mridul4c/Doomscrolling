@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 
 import { createAnalytics, initAnalytics } from '@/core/analytics';
 import { createLocalExperimentProvider } from '@/core/config';
@@ -8,9 +9,14 @@ import { createMemoryKv } from '@/core/storage';
 import { ThemeProvider } from '@/core/theme';
 import { quizConfig } from '@/product/config/quiz';
 
+import { hookCopy } from '@/product/config/onboardingCopy';
+
+import { HookStep } from './HookStep';
 import { PlanPreviewStep } from './PlanPreviewStep';
 import { ResultStep } from './ResultStep';
+import { WinBackStep } from './WinBackStep';
 import { customSteps } from './customSteps';
+import { onboardingVisuals } from './visuals';
 
 type Event = { name: string; params: Record<string, unknown> };
 let events: Event[];
@@ -43,85 +49,125 @@ const props = (answers: CustomStepProps['answers']): CustomStepProps => ({
 
 const answers = { age: '25_34', screen_time: 6, time_back: ['learning'], commitment: 'serious' };
 
-describe('ResultStep', () => {
-  it('shows the years figure, per-year days and the goal line', async () => {
-    await render(
-      <ThemeProvider>
-        <ResultStep {...props(answers)} />
-      </ThemeProvider>,
-    );
-    await act(async () => void jest.advanceTimersByTime(2000));
+const show = (node: ReactElement) => render(<ThemeProvider>{node}</ThemeProvider>);
+const tick = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 
+describe('HookStep', () => {
+  it('stops the feed on one tap, says so, and moves on by itself', async () => {
+    const p = props({});
+    await show(<HookStep {...p} />);
+    expect(screen.queryByTestId('hook-stopped')).toBeNull();
+    await fireEvent.press(screen.getByTestId('step-cta'));
+    expect(screen.getByText(hookCopy.stopped)).toBeTruthy();
+    expect(p.next).not.toHaveBeenCalled();
+    await tick(1200);
+    expect(p.next).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ResultStep', () => {
+  it('shows the years figure, the grid and the per-year days', async () => {
+    await show(<ResultStep {...props(answers)} />);
+    await tick(2500);
     expect(screen.getByTestId('result-years').props.children).toBe('12.6');
     expect(screen.getByText('years')).toBeTruthy();
-    expect(screen.getByText("That's 91 days every year.")).toBeTruthy();
+    expect(screen.getByTestId('result-per-year').props.children).toBe("That's 91 days every year.");
     expect(
-      screen.getByText("That's enough time every year to learn the basics of 10 new languages."),
+      screen.getByLabelText(
+        "At this rate, you'll spend 12.6 years of your remaining life on your phone.",
+      ),
     ).toBeTruthy();
-    expect(screen.getByLabelText('12.6 years')).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        'About 51 years ahead of you, with 12.6 years of them going to your phone.',
+      ),
+    ).toBeTruthy();
   });
 
   it('reports only a bucketed years value, never the exact figure', async () => {
-    await render(
-      <ThemeProvider>
-        <ResultStep {...props(answers)} />
-      </ThemeProvider>,
-    );
+    await show(<ResultStep {...props(answers)} />);
     const viewed = events.filter((e) => e.name === 'result_viewed');
     expect(viewed).toHaveLength(1);
     expect(viewed[0].params).toEqual({ source: 'self_reported', years_bucket: 12 });
   });
 
+  it('reports no number at all when the phone measured the screen time', async () => {
+    await show(<ResultStep {...props({ ...answers, 'screen_time:source': 'measured' })} />);
+    expect(events.find((e) => e.name === 'result_viewed')?.params).toEqual({ source: 'measured' });
+  });
+
   it('calls next from the call to action', async () => {
     const p = props(answers);
-    await render(
-      <ThemeProvider>
-        <ResultStep {...p} />
-      </ThemeProvider>,
-    );
+    await show(<ResultStep {...p} />);
     await fireEvent.press(screen.getByTestId('step-cta'));
     expect(p.next).toHaveBeenCalled();
   });
 
+  it('keeps sharing optional: it opens over the result and closes back to it', async () => {
+    const p = props(answers);
+    await show(<ResultStep {...p} />);
+    expect(screen.queryByTestId('share-overlay')).toBeNull();
+    await fireEvent.press(screen.getByTestId('result-share'));
+    expect(screen.getByTestId('share-overlay')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('share-close'));
+    expect(screen.queryByTestId('share-overlay')).toBeNull();
+    expect(p.next).not.toHaveBeenCalled();
+  });
+
   it('survives missing answers by falling back to defaults', async () => {
-    await render(
-      <ThemeProvider>
-        <ResultStep {...props({})} />
-      </ThemeProvider>,
-    );
-    await act(async () => void jest.advanceTimersByTime(2000));
+    await show(<ResultStep {...props({})} />);
+    await tick(2500);
     expect(screen.getByTestId('result-years').props.children).toBe('10.5');
   });
 });
 
-describe('PlanPreviewStep', () => {
-  it('headlines the hours won per week and lists the first three days', async () => {
-    await render(
-      <ThemeProvider>
-        <PlanPreviewStep {...props(answers)} />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText('Your 30-day plan to win back 16.8 hours a week')).toBeTruthy();
-    expect(screen.getByTestId('plan-day-1')).toBeTruthy();
-    expect(screen.getByTestId('plan-day-2')).toBeTruthy();
-    expect(screen.getByTestId('plan-day-3')).toBeTruthy();
-    expect(screen.queryByTestId('plan-day-4')).toBeNull();
-    expect(screen.getByText('Today · 6h')).toBeTruthy();
-    expect(screen.getByText('Day 30 · 3.6h')).toBeTruthy();
+describe('WinBackStep', () => {
+  it('shows what the goal is worth, and says it depends on reaching it', async () => {
+    await show(<WinBackStep {...props(answers)} />);
+    await tick(2500);
+    expect(screen.getByTestId('win-back-years').props.children).toBe('5.1'); // 40% of 12.625
     expect(
-      screen.getByLabelText(
-        'Projected daily screen time, falling from 6 hours to 3.6 hours over 30 days.',
-      ),
+      screen.getByText('if you reach your goal of 3.6 h a day and keep it.', { exact: true }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('win-back-equivalent').props.children).toBe(
+      "That's 37 days a year, enough to learn the basics of 4 new languages.",
+    );
+  });
+
+  it('switches to days when the win is under a year', async () => {
+    await show(
+      <WinBackStep {...props({ age: '65_plus', screen_time: 1, commitment: 'casual' })} />,
+    );
+    await tick(2500);
+    expect(screen.getByTestId('win-back-years').props.children).toBe('38');
+    expect(screen.getByText('days')).toBeTruthy();
+  });
+});
+
+describe('PlanPreviewStep', () => {
+  beforeEach(() => jest.setSystemTime(new Date(2026, 11, 29, 10)));
+
+  it('names the goal and its date, and lists the real first three days', async () => {
+    await show(<PlanPreviewStep {...props({ ...answers, apps: ['instagram'], goal: 'focus' })} />);
+    expect(screen.getByText(/^From 6 h to 3\.6 h a day by .*27.*$/)).toBeTruthy(); // day 30 is 27 January
+    expect(screen.getByTestId('plan-per-week').props.children).toBe(
+      "That's 16.8 hours back every week.",
+    );
+    for (const day of [1, 2, 3]) expect(screen.getByTestId(`plan-day-${day}`)).toBeTruthy();
+    expect(screen.queryByTestId('plan-day-4')).toBeNull();
+    expect(screen.getByText('27 more days, matched to your answers')).toBeTruthy();
+    expect(screen.getByText('Focus at work or study')).toBeTruthy();
+    expect(screen.getByText('Instagram')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Your daily target, falling from 6 hours to 3.6 hours over 30 days.'),
     ).toBeTruthy();
   });
 
   it('wins back more hours for a more committed user', async () => {
-    await render(
-      <ThemeProvider>
-        <PlanPreviewStep {...props({ ...answers, commitment: 'all_in' })} />
-      </ThemeProvider>,
+    await show(<PlanPreviewStep {...props({ ...answers, commitment: 'all_in' })} />);
+    expect(screen.getByTestId('plan-per-week').props.children).toBe(
+      "That's 23.1 hours back every week.",
     );
-    expect(screen.getByText('Your 30-day plan to win back 23.1 hours a week')).toBeTruthy();
   });
 });
 
@@ -136,46 +182,64 @@ describe('the whole quiz, end to end', () => {
           platform="android"
           experiments={createLocalExperimentProvider(kv)}
           customSteps={customSteps}
+          visuals={onboardingVisuals}
         />
       </ThemeProvider>,
     );
-    const tick = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
     const pick = async (id: string) => {
       await fireEvent.press(screen.getByTestId(`option-${id}`));
       await tick(300);
     };
 
-    await fireEvent.press(screen.getByTestId('step-cta')); // hook → age
+    const cta = () => fireEvent.press(screen.getByTestId('step-cta'));
+
+    await cta(); // stop the feed; it moves on by itself
+    await tick(1200);
     await pick('25_34');
-    await fireEvent.press(screen.getByTestId('step-cta')); // slider default (5 h)
-    await fireEvent.press(screen.getByTestId('option-evening'));
-    await fireEvent.press(screen.getByTestId('step-cta'));
+    expect(screen.getByTestId('slider-insight').props.children).toBe("That's 35 hours a week.");
+    await cta(); // slider default (5 h)
     await fireEvent.press(screen.getByTestId('option-instagram'));
     await fireEvent.press(screen.getByTestId('option-youtube'));
-    await fireEvent.press(screen.getByTestId('step-cta'));
+    await cta();
+    await fireEvent.press(screen.getByTestId('option-evening'));
+    await cta();
+
+    // The story answers with the app they named.
+    expect(screen.getByTestId('story-body').props.children).toMatch(/^Instagram has no last page/);
+    expect(screen.queryByTestId('onboarding-progress')).toBeNull();
+    await cta();
+
     await pick('drained');
-    await fireEvent.press(screen.getByTestId('option-reading'));
-    await fireEvent.press(screen.getByTestId('step-cta'));
-    await pick('focus');
     await pick('slipped_back');
+    expect(screen.getByTestId('story-title').props.children).toBe("Slipping back isn't failing.");
+    await cta();
+
+    await fireEvent.press(screen.getByTestId('option-reading'));
+    await cta();
+    await pick('focus');
     await pick('serious');
 
-    expect(screen.getByText('Analysing your answers…')).toBeTruthy();
-    await tick(4100);
+    expect(screen.getByText('Building your plan…')).toBeTruthy();
+    await tick(3700);
 
-    expect(screen.getByText("At this rate, you'll spend")).toBeTruthy();
-    await tick(2000);
+    await tick(2500);
     expect(screen.getByTestId('result-years').props.children).toBe('10.5'); // 5 h × 50.5 y / 24
-    await fireEvent.press(screen.getByTestId('step-cta'));
+    await cta();
+    await tick(2500);
+    expect(screen.getByTestId('win-back-years').props.children).toBe('4.2');
+    await cta();
+    expect(screen.getByText("That's 14 hours back every week.")).toBeTruthy();
+    await cta();
 
-    // Sharing is optional: skip straight through.
-    expect(screen.getByText('Share your number')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('step-cta'));
+    expect(screen.getByTestId('pledge-text').props.children).toBe(
+      "For the next 30 days, I'm taking my time back.",
+    );
+    await fireEvent(screen.getByTestId('pledge-hold'), 'pressIn');
+    await tick(1700);
+    await tick(900);
 
-    expect(screen.getByText(/Your 30-day plan to win back 14 hours a week/)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('step-cta'));
-
-    expect(screen.getByText('Stay on track with gentle reminders')).toBeTruthy();
+    // Their own Day 1 task, shown as the reminder they would get.
+    expect(screen.getByTestId('reminder-preview')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('permission-skip'));
 
     expect(onboardingState.get().done).toBe(true);
@@ -196,6 +260,10 @@ describe('the whole quiz, end to end', () => {
       .map((e) => e.params.step_id);
     expect(viewed).toEqual(quizConfig.flows.control);
     expect(events.some((e) => e.name === 'onboarding_completed')).toBe(true);
+    expect(events.find((e) => e.name === 'pledge_made')?.params).toEqual({
+      step_id: 'pledge',
+      method: 'hold',
+    });
     // Exact screen time is never reported.
     const screenTimeAnswer = events.find(
       (e) => e.name === 'onboarding_answer' && e.params.step_id === 'screen_time',

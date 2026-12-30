@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 
@@ -5,6 +6,8 @@ import { makeEntitlementState } from '@/core/entitlement';
 import { completeOnboarding, initOnboardingState, resetOnboarding } from '@/core/onboarding';
 import { resetExitOfferSession } from '@/core/paywall';
 import { createMemoryKv } from '@/core/storage';
+import { hookCopy } from '@/product/config/onboardingCopy';
+import { appData } from '@/product/data';
 import { purchases } from '@/product/purchases';
 
 jest.mock('@/product/config/fonts', () => ({ fontSources: {} }));
@@ -22,6 +25,7 @@ describe('route gating', () => {
     initOnboardingState(createMemoryKv());
     resetOnboarding();
     resetExitOfferSession();
+    appData.markWelcomed();
     dev.revoke();
   });
 
@@ -29,7 +33,7 @@ describe('route gating', () => {
     await renderRouter('./src/app');
 
     // New user starts in onboarding.
-    expect(await screen.findByText('Your phone is taking more than you think.')).toBeTruthy();
+    expect(await screen.findByText(hookCopy.title)).toBeTruthy();
 
     // Finishing onboarding without an entitlement lands on the paywall.
     await act(() => completeOnboarding());
@@ -69,7 +73,7 @@ describe('route gating', () => {
   it('never makes onboarding wait on the store', async () => {
     await act(() => purchases.source.apply(makeEntitlementState('unverified')));
     await renderRouter('./src/app');
-    expect(await screen.findByText('Your phone is taking more than you think.')).toBeTruthy();
+    expect(await screen.findByText(hookCopy.title)).toBeTruthy();
   });
 
   it('opens the terms page from the paywall (it is outside the gate)', async () => {
@@ -106,5 +110,20 @@ describe('route gating', () => {
 
     await act(() => router.push('/milestone/7?hours=4.9'));
     expect(screen.queryByText('Share your win')).toBeNull();
+  });
+
+  it('welcomes a new subscriber once, then gets out of the way', async () => {
+    await act(() => appData.deleteAll());
+    await renderRouter('./src/app');
+    await act(() => completeOnboarding());
+    await act(() => purchases.source.apply(makeEntitlementState('trial')));
+    await fireEvent.press(await screen.findByTestId('welcome-cta'));
+    expect(screen.queryByTestId('welcome-screen')).toBeNull();
+    expect(await screen.findByTestId('today-screen')).toBeTruthy();
+
+    await act(() => dev.revoke());
+    await act(() => dev.grant());
+    expect(await screen.findByTestId('today-screen')).toBeTruthy();
+    expect(screen.queryByTestId('welcome-screen')).toBeNull();
   });
 });

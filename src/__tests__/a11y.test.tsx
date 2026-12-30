@@ -18,11 +18,13 @@ import { quizConfig } from '@/product/config/quiz';
 import { STEP } from '@/product/config/ids';
 import { CheckinScreen } from '@/product/features/checkin/CheckinScreen';
 import { customSteps } from '@/product/features/onboarding/customSteps';
+import { onboardingVisuals } from '@/product/features/onboarding/visuals';
 import { PlanScreen } from '@/product/features/plan/PlanScreen';
 import { ProgressScreen } from '@/product/features/progress/ProgressScreen';
 import { SettingsScreen } from '@/product/features/settings/SettingsScreen';
 import { TodayScreen } from '@/product/features/today/TodayScreen';
 import { UrgeScreen } from '@/product/features/urge/UrgeScreen';
+import { WelcomeScreen } from '@/product/features/welcome/WelcomeScreen';
 import { createTestApp, quizAnswers } from '@/product/testing/appTestUtils';
 
 import { collectUnnamed } from './a11yAudit';
@@ -130,6 +132,12 @@ describe('accessibility audit: app screens', () => {
     expect(report.headings).toBeGreaterThanOrEqual(1);
   });
 
+  it('Welcome', async () => {
+    const report = await audit(appScreens().wrap(<WelcomeScreen />));
+    expect(report.unnamed).toEqual([]);
+    expect(report.headings).toBe(1);
+  });
+
   it.each(['privacy', 'terms'] as const)('%s page', async (kind) => {
     const report = await audit(
       <ThemeProvider>
@@ -217,11 +225,13 @@ describe('accessibility audit: every onboarding step', () => {
           platform="android"
           experiments={createLocalExperimentProvider(kv, () => 0)}
           customSteps={customSteps}
+          visuals={onboardingVisuals}
           labels={{ back: 'Back', continue: 'Continue' }}
         />
       </ThemeProvider>,
       300,
     );
     expect(report.unnamed).toEqual([]);
+    expect(report.headings).toBeGreaterThanOrEqual(1);
   });
 });

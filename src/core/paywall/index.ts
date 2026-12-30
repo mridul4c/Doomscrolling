@@ -25,4 +25,10 @@ export { BillingIssueBanner } from './ui/BillingIssueBanner';
 export { ExitOfferOverlay, featuredExitPlan } from './ui/ExitOfferOverlay';
 export { PaywallScreen, type PaywallContext, type PaywallScreenProps } from './ui/PaywallScreen';
 export { PlanCard } from './ui/PlanCard';
-export { buildTimeline, TrialTimeline } from './ui/TrialTimeline';
+export {
+  buildTimeline,
+  TrialTimeline,
+  type ReminderControl,
+  type TimelineStep,
+} from './ui/TrialTimeline';
+export { formatTrialDate, trialDates, type TrialDates } from './trialDates';

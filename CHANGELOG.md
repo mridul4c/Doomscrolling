@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.0 — Onboarding and paywall redesign (2026-12-29)
+
+### Added
+
+- First screen: an endless feed the user stops with one tap.
+- Two short stories between questions whose copy follows the user's answers (their app, what they tried before).
+- Result as one square per year ahead, and a matching "You can win back" screen based on the user's own goal.
+- Plan preview with the goal date, a "Built for you" line and the first three real tasks.
+- Hold-to-commit pledge, with a tap alternative and screen-reader support.
+- Preview of the real Day 1 reminder before Android's permission prompt.
+- Live feedback under the screen-time slider ("That's 42 hours a week").
+- Paywall: trial timeline with real dates and the first charge, "Remind me", a personal recap, and the subscription-needed and how-to-cancel line.
+- Welcome screen after the first purchase or trial start.
+- Two "your plan is ready" reminders for people who finish the quiz but do not start.
+- Analytics: `pledge_made`, `trial_reminder_requested`, `welcome_continued`; `exit_offer_viewed` says what triggered it.
+- `core`: `story` and `pledge` steps, progress phases, visuals registry, `UnitGrid`, `HoldButton`, `Glow`, `Reveal`. `docs/onboarding.md`.
+
+### Changed
+
+- Sharing the result is a button on the result screen instead of its own step.
+- The exit offer also appears after closing the Google Play sheet (still once per session) and is no longer called "one-time".
+- The paywall button ignores presses for its first 0.7 seconds, so a double tap cannot buy by accident.
+
+### Fixed
+
+- Measured screen time ("Check my real number") no longer reaches analytics, not even as a range.
+
 ## 1.0.0 — M10 Release build (2026-11-27)
 
 ### Added

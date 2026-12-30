@@ -64,6 +64,32 @@ export function useReminders() {
 }
 
 /**
+ * While the paywall is on screen: schedules the "your plan is ready" reminders for someone who has
+ * finished the quiz but not started. The app's own sync removes them the moment they do.
+ */
+export function useStartReminders(waiting: { since: number; firstTask: string } | null): void {
+  const service = useContext(ReminderContext);
+  const today = useAppToday();
+  const { permission } = useStore(service?.store ?? UNSUPPORTED);
+  const permissionStatus = permission?.status;
+  const since = waiting?.since ?? null;
+  const firstTask = waiting?.firstTask ?? '';
+
+  useEffect(() => {
+    if (!service) return;
+    void service.sync({
+      today,
+      plan: null,
+      taskDoneToday: false,
+      usageKnownToday: false,
+      trial: { status: 'none', expiresAt: null, willRenew: null },
+      waiting: since === null ? undefined : { since: new Date(since), firstTask },
+    });
+    // The service reads the permission itself; it is here only to trigger a re-run.
+  }, [service, today, since, firstTask, permissionStatus]);
+}
+
+/**
  * Keeps the scheduled notifications in step with the plan, today's progress, the preferences and
  * the free trial. Runs on launch and whenever any of those change (or the day rolls over).
  */

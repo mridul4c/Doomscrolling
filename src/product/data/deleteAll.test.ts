@@ -35,6 +35,7 @@ describe('appData.deleteAll', () => {
       usage: [],
       appUsage: [],
       handledMilestones: [],
+      welcomed: false,
     });
     for (const key of [
       'onboarding:v1',

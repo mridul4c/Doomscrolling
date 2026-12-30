@@ -10,8 +10,10 @@ import {
   clearPlanStorage,
   loadHandledMilestones,
   loadPlanState,
+  loadWelcomed,
   saveHandledMilestones,
   savePlanState,
+  saveWelcomed,
 } from './planStore';
 import {
   clearAll,
@@ -36,6 +38,8 @@ export type AppSnapshot = {
   /** Per-app rows from the phone, for the apps the user picked. */
   appUsage: UsageRow[];
   handledMilestones: number[];
+  /** The user has been through the welcome screen that follows the first purchase. */
+  welcomed: boolean;
 };
 
 export type AppData = {
@@ -48,6 +52,7 @@ export type AppData = {
   /** Rows read from the phone (day totals and per-app); replaces earlier tracked rows. */
   saveTrackedUsage: (rows: readonly UsageRow[]) => void;
   markMilestoneHandled: (milestone: number) => void;
+  markWelcomed: () => void;
   /** "Reset plan": clears the plan and its history but keeps the quiz answers. */
   resetPlan: () => void;
   /** "Delete all data": the database and every stored key, so the app starts from scratch. */
@@ -65,6 +70,7 @@ export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => 
     usage: listUsageTotals(db),
     appUsage: listAppUsage(db),
     handledMilestones: loadHandledMilestones(kv),
+    welcomed: loadWelcomed(kv),
   });
   const store = createStore<AppSnapshot>(read());
   const refresh = () => store.set(read());
@@ -112,6 +118,11 @@ export function createAppData(deps: { db: SqlDb; kv: KeyValueStore; now?: () => 
       const handled = new Set(store.get().handledMilestones);
       handled.add(milestone);
       saveHandledMilestones(kv, [...handled]);
+      refresh();
+    },
+
+    markWelcomed: () => {
+      saveWelcomed(kv);
       refresh();
     },
 

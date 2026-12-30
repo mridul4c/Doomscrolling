@@ -121,3 +121,30 @@ describe('resolveFlow', () => {
     ]);
   });
 });
+
+describe('story and pledge validation', () => {
+  const choice = {
+    id: 'q',
+    type: 'single' as const,
+    title: 'Q',
+    options: [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'B' },
+    ],
+  };
+  const story = { id: 's', type: 'story' as const, title: 'T', body: 'B', cta: 'Go' };
+  const check = (variants: { by: string; copy: Record<string, object> }) =>
+    validateOnboardingConfig({
+      steps: { q: choice, s: { ...story, variants } },
+      flows: { control: ['q', 's'] },
+    });
+
+  it('accepts copy keyed by real answers', () => {
+    expect(check({ by: 'q', copy: { a: { title: 'For A' } } })).toEqual([]);
+  });
+
+  it('catches copy for an answer that does not exist, or a step that is not a question', () => {
+    expect(check({ by: 'q', copy: { typo: {} } })[0]).toMatch(/unknown answer "typo"/);
+    expect(check({ by: 'nope', copy: {} })[0]).toMatch(/not a choice step/);
+  });
+});

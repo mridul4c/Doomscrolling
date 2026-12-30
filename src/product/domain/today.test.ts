@@ -14,6 +14,7 @@ const empty: AppSnapshot = {
   usage: [],
   appUsage: [],
   handledMilestones: [],
+  welcomed: true,
 };
 const HOUR = 3_600_000;
 const total = (localDate: string, hours: number) => ({

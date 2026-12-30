@@ -67,6 +67,42 @@ export function goalEquivalent(
   return { goal, count, text: fillTemplate(count === 1 ? spec.one : spec.many, { n: count }) };
 }
 
+export type Reclaimed = {
+  /** Years of remaining life won back if the day-30 goal is reached and kept. */
+  years: number;
+  /** Of the years on the phone, what would still go to it. */
+  yearsStillOnPhone: number;
+  daysPerYear: number;
+  hoursPerDay: number;
+  equivalent: GoalEquivalentResult;
+};
+
+/**
+ * The other half of the shock result: what the user's own day-30 goal is worth. Plain arithmetic
+ * on their answers, so the copy must say "if you reach your goal and keep it".
+ */
+export function computeReclaimed(input: {
+  dailyHours: number;
+  goalHours: number;
+  ageRange: AdultAgeRangeId;
+  timeBack: readonly TimeBackId[];
+}): Reclaimed {
+  const hoursPerDay = Math.max(0, clampHours(input.dailyHours) - clampHours(input.goalHours));
+  const total = yearsOnPhone(input.dailyHours, input.ageRange);
+  const years = yearsOnPhone(hoursPerDay, input.ageRange);
+  // Never round a small win up to "1 marathon": fall back to something the hours really cover.
+  const wanted = input.timeBack[0];
+  const fits =
+    wanted !== undefined && hoursPerDay * DAYS_PER_YEAR >= GOAL_EQUIVALENTS[wanted].hoursPerUnit;
+  return {
+    years,
+    yearsStillOnPhone: Math.max(0, total - years),
+    daysPerYear: daysPerYear(hoursPerDay),
+    hoursPerDay,
+    equivalent: goalEquivalent(hoursPerDay, fits ? [wanted] : ['reading']),
+  };
+}
+
 /** Lower bound of the bucket containing `years`; the only years figure analytics may see. */
 export function yearsBucket(years: number, size: number = YEARS_BUCKET_SIZE): number {
   return Math.floor(Math.max(0, years) / size) * size;

@@ -19,6 +19,7 @@ const messages: PaywallMessages = {
     unknown: 'unknown',
   },
   pending: 'pending',
+  cancelled: 'cancelled',
   restoreNothing: 'nothing',
   restoreSuccess: 'restored',
 };
@@ -155,12 +156,29 @@ describe('purchase', () => {
     expect(names()).not.toContain('trial_started');
   });
 
+  it('reassures after a cancellation, and shows the exit offer once', async () => {
+    const client = fakeClient({ purchase: jest.fn(async () => ({ kind: 'cancelled' as const })) });
+    const { result } = await setup(client);
+    expect(result.current.exitOffer.visible).toBe(false);
+    await act(async () => void (await result.current.purchase()));
+    expect(result.current.exitOffer.visible).toBe(true);
+    expect(named('exit_offer_viewed')).toEqual([
+      { offering_id: 'exit_offer', trigger: 'purchase_cancelled' },
+    ]);
+
+    // Cancelling the exit offer itself, or the plan again, does not bring it back.
+    await act(async () => void result.current.exitOffer.dismiss());
+    await act(async () => void (await result.current.purchase()));
+    expect(result.current.exitOffer.visible).toBe(false);
+    expect(named('exit_offer_viewed')).toHaveLength(1);
+  });
+
   it('records a cancellation without an error message', async () => {
     const client = fakeClient({ purchase: jest.fn(async () => ({ kind: 'cancelled' as const })) });
     const { result, onEntitlement } = await setup(client);
     await act(async () => void (await result.current.purchase()));
     expect(named('purchase_failed')).toEqual([{ reason: 'cancelled', package_id: '$rc_weekly' }]);
-    expect(result.current.message).toBeNull();
+    expect(result.current.message).toEqual({ kind: 'info', text: 'cancelled' });
     expect(onEntitlement).not.toHaveBeenCalled();
   });
 
@@ -265,7 +283,7 @@ describe('exit offer', () => {
 
     await act(async () => void expect(press()).toBe(true));
     expect(result.current.exitOffer.visible).toBe(true);
-    expect(named('exit_offer_viewed')).toEqual([{ offering_id: 'exit_offer' }]);
+    expect(named('exit_offer_viewed')).toEqual([{ offering_id: 'exit_offer', trigger: 'back' }]);
 
     // Back while the offer is open closes it and returns to the paywall.
     await act(async () => void expect(press()).toBe(true));

@@ -39,6 +39,7 @@ describe('the app after the paywall', () => {
     resetExitOfferSession();
     resetDevClock();
     appData.resetPlan();
+    appData.markWelcomed(); // the first-purchase screen has its own test in gating.test.tsx
   });
 
   it('opens on Today, day 1, and starts the plan', async () => {

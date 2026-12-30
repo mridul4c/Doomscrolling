@@ -6,13 +6,17 @@ import { copy } from './copy';
 import { appCopy } from './appCopy';
 import { APP_NAMES, planSlots, TIME_BACK_STEPS } from './planTasks';
 import { quizConfig } from './quiz';
-import { planPreviewCopy, resultCopy } from './resultCopy';
+import { planPreviewCopy, resultCopy, winBackCopy } from './resultCopy';
 import { shareCopy } from './shareCopy';
+import { errorCopy } from './errorCopy';
 import { legalDocuments } from './legal';
+import { hookCopy, methodCopy, reminderPreviewCopy } from './onboardingCopy';
+import { paywallCopy, paywallHeadlines, paywallRecap } from './paywallCopy';
 import { REMINDER_CHANNELS } from './reminders';
 import { reminderCopy } from './reminderCopy';
 import { settingsCopy } from './settingsCopy';
 import { usageCopy } from './usageCopy';
+import { welcomeCopy } from './welcomeCopy';
 
 // Add every product config module here as it lands (paywall copy, notifications, store text).
 const copySources = {
@@ -20,6 +24,15 @@ const copySources = {
   copy,
   quizConfig,
   resultCopy,
+  winBackCopy,
+  hookCopy,
+  methodCopy,
+  reminderPreviewCopy,
+  paywallCopy,
+  paywallHeadlines,
+  paywallRecap,
+  welcomeCopy,
+  errorCopy,
   planPreviewCopy,
   shareCopy,
   appCopy,

@@ -27,9 +27,10 @@ export function SingleSelectView({
           gap: spacing.sm,
         }}
       >
-        {step.options.map((option) => (
+        {step.options.map((option, index) => (
           <OptionItem
             key={option.id}
+            index={index}
             option={option}
             selected={value === option.id}
             layout={layout}
@@ -77,9 +78,10 @@ export function MultiSelectView({
           gap: spacing.sm,
         }}
       >
-        {step.options.map((option) => (
+        {step.options.map((option, index) => (
           <OptionItem
             key={option.id}
+            index={index}
             option={option}
             selected={value.includes(option.id)}
             layout={layout}

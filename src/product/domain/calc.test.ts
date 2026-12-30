@@ -1,6 +1,7 @@
 import { AGE_MIDPOINTS, LIFE_EXPECTANCY, MIN_REMAINING_YEARS } from '../config/calc';
 import type { AdultAgeRangeId } from '../config/ids';
 import {
+  computeReclaimed,
   computeShockResult,
   daysPerYear,
   formatDecimal,
@@ -118,5 +119,34 @@ describe('formatting and analytics bucket', () => {
     expect(formatDecimal(12.04)).toBe('12');
     expect(formatDecimal(5)).toBe('5');
     expect(formatDecimal(7.5)).toBe('7.5');
+  });
+});
+
+describe('computeReclaimed', () => {
+  const input = {
+    dailyHours: 6,
+    goalHours: 3.6,
+    ageRange: '25_34' as const,
+    timeBack: ['learning' as const],
+  };
+
+  it('splits the years on the phone into won back and still spent', () => {
+    const r = computeReclaimed(input);
+    const total = yearsOnPhone(6, '25_34');
+    expect(r.years).toBeCloseTo(total * 0.4);
+    expect(r.years + r.yearsStillOnPhone).toBeCloseTo(total);
+    expect(r.daysPerYear).toBeCloseTo((2.4 * 365) / 24);
+    expect(r.equivalent.text).toBe('learn the basics of 4 new languages');
+  });
+
+  it('never claims something the hours do not cover: falls back to books', () => {
+    // 1 h/day down to 0.75 h is 91 h a year, short of the 200 h behind one language.
+    const r = computeReclaimed({ ...input, dailyHours: 1, goalHours: 0.75 });
+    expect(r.equivalent.goal).toBe('reading');
+    expect(r.equivalent.text).toBe('read 13 books');
+  });
+
+  it('is zero, not negative, when the goal is not lower', () => {
+    expect(computeReclaimed({ ...input, goalHours: 8 }).years).toBe(0);
   });
 });

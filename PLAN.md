@@ -17,6 +17,7 @@ Publisher: Uppercrust Tradecom LLP · Android first, iOS later · Status date: 2
 | 8 | Legal + store prep | **Done — needs a lawyer's review and your hosting choice** |
 | 9 | Polish + QA | **Done in code — needs your device QA** |
 | 10 | Release build | **Done in code — needs your Expo, Firebase and Play accounts to produce the signed bundle** |
+| + | Onboarding and paywall redesign (1.1.0) | **Done in code — needs your look on a phone and real funnel data** |
 
 Working agreement: after each milestone I run it, test it, summarise, update this table + `CHANGELOG.md`, and stop for your go-ahead.
 
@@ -268,6 +269,16 @@ days_per_year   = daily_hours × 365 / 24
   - **Not verified (needs you):** the cloud build itself, the EAS-managed upload key and Play App Signing, the first Play upload and review, a real subscription purchase, and everything in `RELEASE_CHECKLIST.md` section 4 on a phone.
   - **QA build (added 2026-12-24 at your request for a test build):** EAS could not be used from here (not logged in, no project, no store key or Firebase file), so I added a fourth build type, `qa` (`eas.json` profile `qa`, `APP_VARIANT=qa`): a standalone APK with the **simulated store**, the day-jumping developer tools and a "QA BUILD · PURCHASES ARE SIMULATED" label on every screen. Guards: it ignores every store key, is not in the `submit` section, a production build can never be QA (tests check both), and the fake unlock only works when explicitly enabled (default still `__DEV__` only). Built locally; details in `docs/setup/release.md` §3a.
   - **Decisions to confirm:** (1) First release as **1.0.0**. (2) Draft internal release first, promoted by hand. (3) Code shrinking (R8/ProGuard) stays **off**: it is the Expo default and cannot be tested without a phone; turning it on would shrink the app but needs device testing (a later release). (4) There are **no over-the-air updates** (`expo-updates` is not installed): every fix is a Play release. Adding EAS Update would be a new dependency and needs your approval. (5) No CI service is set up; `npm run check` is run by hand before each build.
+
+**Onboarding and paywall redesign (1.1.0, 2026-12-29)**
+- Scope: at your request, rebuild the path from first open to trial start around what is known to work. Full reasoning, evidence quality, sources and test ideas: `docs/onboarding.md`.
+- **Flow:** 18 screens, still 9 questions. New: an interactive first screen (stop an endless feed), two short stories that use the user's own answers, a "life in squares" result, a matching win-back screen, a goal date on the plan, hold-to-commit, and a preview of the real reminder. Sharing moved from its own step to a button on the result.
+- **Paywall:** trial timeline with real dates and the first charge, a working "Remind me", the price in full-strength text under the button, and a line saying a subscription is needed and how to cancel (Google Play asks for this; it was missing). The exit offer also appears after closing the Google Play sheet, once per session, and no longer says "one-time", which was not true.
+- **After:** a welcome screen with the trial's end date and today's task; two quiet "your plan is ready" reminders for people who stop at the paywall.
+- **Privacy fix found on the way:** if someone used "Check my real number", a range based on their measured screen time went to analytics, which the privacy policy says never happens. Analytics now learns only that it was measured.
+- **Template:** `story` and `pledge` step types, progress phases, `UnitGrid`, `HoldButton`, `Glow` and `Reveal` live in `core/` and are driven by config.
+- **Checked:** every onboarding screen and the paywall fit a 5.5" phone (360 × 640) without scrolling, in a browser harness. On a very small phone (320 × 568) some scroll with the button pinned; on the paywall the plan cards are then below the fold, with the price still under the button.
+- **Decision for you:** the first thing to test is a yearly plan with a 7-day trial, preselected (Play Console and RevenueCat only, no release). See `docs/onboarding.md`.
 
 ---
 

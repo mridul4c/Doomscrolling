@@ -164,7 +164,7 @@ describe('app.config', () => {
     });
   });
 
-  it('is version 1.0.0, the same as package.json, with the version code left to EAS', () => {
+  it('has the same version as package.json, with the version code left to EAS', () => {
     const config = loadConfig({ GOOGLE_SERVICES_JSON: none });
     expect(config.version).toBe(
       JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version,

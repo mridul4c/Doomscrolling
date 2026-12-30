@@ -15,8 +15,8 @@ export function featuredExitPlan(offering: PaywallOffering): Plan | undefined {
 }
 
 /**
- * One discounted offer, shown once when the user backs out of the paywall. Declining returns to
- * the paywall; the app stays locked either way.
+ * One discounted offer, shown at most once per session when the user backs out. Declining returns
+ * to the paywall; the app stays locked either way.
  */
 export function ExitOfferOverlay({
   offering,
@@ -58,7 +58,7 @@ export function ExitOfferOverlay({
       <Screen>
         <View style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
           <Text variant="title" accessibilityRole="header">
-            {copy.exitOffer.title}
+            {percent ? copy.exitOffer.title : copy.exitOffer.titlePlain}
           </Text>
           <View
             style={{

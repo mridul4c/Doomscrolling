@@ -20,6 +20,8 @@ export type PaywallMessage = { kind: PaywallMessageKind; text: string };
 export type PaywallMessages = {
   failures: Record<FailureReason, string>;
   pending: string;
+  /** After closing the Google Play sheet without buying. */
+  cancelled: string;
   restoreNothing: string;
   restoreSuccess: string;
 };
@@ -44,7 +46,8 @@ export type LoadStatus = 'loading' | 'error' | 'ready';
 
 /**
  * Everything the paywall screen needs: offerings, the selected plan, purchase / restore with their
- * analytics, and the one-time exit offer (shown on the first back press).
+ * analytics, and the exit offer: shown once per session, the first time the user backs out of the
+ * paywall or closes the store's purchase sheet.
  */
 export function usePaywall(options: UsePaywallOptions) {
   const {
@@ -144,6 +147,18 @@ export function usePaywall(options: UsePaywallOptions) {
     [client, messages, onEntitlement, restoring],
   );
 
+  /** Shows the exit offer if there is one and it has not been shown yet. */
+  const offerExit = useCallback(
+    (trigger: 'back' | 'purchase_cancelled'): boolean => {
+      if (!exitOffering || hasShownExitOffer()) return false;
+      markExitOfferShown();
+      setExitVisible(true);
+      track('exit_offer_viewed', { offering_id: exitOffering.id, trigger });
+      return true;
+    },
+    [exitOffering],
+  );
+
   const handleOutcome = useCallback(
     (outcome: PurchaseOutcome, offeringId: string, plan: Plan, viaExitOffer: boolean) => {
       const base = { package_id: plan.id, offering_id: offeringId };
@@ -156,6 +171,8 @@ export function usePaywall(options: UsePaywallOptions) {
         onEntitlement(outcome.entitlement);
       } else if (outcome.kind === 'cancelled') {
         track('purchase_failed', { reason: 'cancelled', package_id: plan.id });
+        setMessage({ kind: 'info', text: messages.cancelled });
+        if (!viaExitOffer) offerExit('purchase_cancelled');
       } else if (outcome.kind === 'pending') {
         setMessage({ kind: 'pending', text: messages.pending });
       } else {
@@ -165,7 +182,7 @@ export function usePaywall(options: UsePaywallOptions) {
         if (outcome.reason === 'already_owned') void restore(true);
       }
     },
-    [messages, onEntitlement, restore],
+    [messages, offerExit, onEntitlement, restore],
   );
 
   const runPurchase = useCallback(
@@ -207,16 +224,10 @@ export function usePaywall(options: UsePaywallOptions) {
         setExitVisible(false);
         return true;
       }
-      if (status === 'ready' && exitOffering && !purchasing && !hasShownExitOffer()) {
-        markExitOfferShown();
-        setExitVisible(true);
-        track('exit_offer_viewed', { offering_id: exitOffering.id });
-        return true;
-      }
-      return false;
+      return status === 'ready' && !purchasing && offerExit('back');
     });
     return () => subscription.remove();
-  }, [backEnabled, exitVisible, status, exitOffering, purchasing]);
+  }, [backEnabled, exitVisible, status, offerExit, purchasing]);
 
   return {
     status,

@@ -15,6 +15,8 @@ export interface AnalyticsEventMap {
   // Onboarding funnel
   onboarding_step_viewed: { step_id: string; step_index: number; variant?: string };
   onboarding_answer: { step_id: string; step_index: number; answer: string };
+  /** The user made the commitment, by holding or by tapping the alternative. */
+  pledge_made: { step_id: string; method: 'hold' | 'tap' };
   onboarding_completed: { variant?: string; duration_s?: number };
   result_viewed: { source: 'self_reported'; years_bucket: number } | { source: 'measured' };
   /** The share sheet was opened. Android reports neither the target app nor completion. */
@@ -26,7 +28,7 @@ export interface AnalyticsEventMap {
   trial_started: { package_id: string; offering_id?: string };
   purchase_completed: { package_id: string; offering_id?: string; is_trial: boolean };
   purchase_failed: { reason: string; package_id?: string };
-  exit_offer_viewed: { offering_id?: string };
+  exit_offer_viewed: { offering_id?: string; trigger?: 'back' | 'purchase_cancelled' };
   exit_offer_converted: { package_id: string; offering_id?: string };
   restore_tapped: { outcome?: string };
 }

@@ -7,6 +7,9 @@ export const paywallHeadlines = {
   billing_issue: 'Fix your payment to keep going',
 } as const;
 
+/** The user's own plan, under the headline. */
+export const paywallRecap = 'Your plan is ready: {from} h to {to} h a day by {date}.';
+
 /**
  * Paywall copy. Any of benefits, social proof, headline and CTA labels can be overridden remotely
  * through the RevenueCat offering's metadata, so they can be A/B tested without a release.
@@ -15,25 +18,28 @@ export const paywallCopy: PaywallCopy = {
   benefits: [
     'A 30-day plan, one small task a day',
     'Real screen-time tracking',
-    'Streaks and a progress score',
+    'A 60-second pause for when the urge hits',
   ],
-  socialProof: 'Built for people who want their time back.',
   planNames: { weekly: 'Weekly', annual: 'Yearly', other: 'Plan' },
   perPeriod: { weekly: 'week', annual: 'year', other: 'period' },
   priceLine: '{price} / {period}',
   perWeekLine: '{perWeek} / week',
   badges: { trial: '{days}-day free trial', savings: 'Save {percent}%' },
-  ctaTrial: 'Start free trial',
-  ctaNoTrial: 'Continue',
-  disclosureTrial:
-    '{days} days free, then {price} per {period}. Renews automatically until you cancel in Google Play.',
-  disclosureNoTrial: '{price} per {period}. Renews automatically until you cancel in Google Play.',
+  ctaTrial: 'Start my {days}-day free trial',
+  ctaNoTrial: 'Start my plan',
+  disclosureTrial: 'Free until {date}, then {price} per {period}.',
+  disclosureNoTrial: '{price} per {period}, charged today.',
+  renewalNote:
+    'QuitScroll needs a subscription. It renews automatically; cancel any time in Google Play → Subscriptions.',
   timeline: {
     today: 'Today',
-    todayBody: 'Full access',
-    reminderBody: 'Reminder',
-    endBody: 'Trial ends',
-    dayLabel: 'Day {day}',
+    todayBody: 'Everything unlocks. Nothing to pay.',
+    inDays: 'In {days} days',
+    tomorrow: 'Tomorrow',
+    reminderOn: "We'll remind you the trial is ending.",
+    reminderOff: 'Want a reminder first?',
+    remindMe: 'Remind me',
+    endBody: '{price} per {period}, unless you cancel.',
   },
   restore: 'Restore purchases',
   terms: 'Terms',
@@ -46,7 +52,8 @@ export const paywallCopy: PaywallCopy = {
     manage: 'Update payment method',
   },
   exitOffer: {
-    title: 'Wait. One-time offer.',
+    title: 'Before you go: a lower price',
+    titlePlain: 'Before you go: one more option',
     body: '{price} per {period}. Renews automatically until you cancel in Google Play.',
     badge: 'Save {percent}%',
     was: 'Regular price {price}',
@@ -64,6 +71,7 @@ export const paywallCopy: PaywallCopy = {
         "Your purchase went through but we couldn't unlock access. Tap Restore purchases, or contact support.",
       unknown: 'Something went wrong. Please try again.',
     },
+    cancelled: "No problem, you weren't charged. Your plan is saved.",
     pending: "Your payment is pending. We'll unlock QuitScroll as soon as it completes.",
     restoreNothing: 'No purchases found to restore.',
     restoreSuccess: 'Welcome back. Your access is restored.',

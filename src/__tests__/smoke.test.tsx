@@ -73,6 +73,7 @@ describe('smoke matrix', () => {
     resetExitOfferSession();
     resetDevClock();
     appData.resetPlan();
+    appData.markWelcomed(); // the first-purchase screen has its own test in gating.test.tsx
   });
 
   it('a brand-new user (day 1, nothing logged)', async () => {

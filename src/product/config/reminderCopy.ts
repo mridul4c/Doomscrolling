@@ -8,6 +8,11 @@ export const reminderCopy = {
     title: 'Evening check-in',
     body: 'How did today go? Mark your task and see your score.',
   },
+  /** After the quiz, before starting. No discount, no pressure. */
+  start: {
+    title: 'Your 30-day plan is ready',
+    body: 'Day 1: {task}. Start whenever you are.',
+  },
   trial: {
     title: 'Your free trial ends tomorrow',
     body: 'Your plan renews automatically after that. You can cancel any time in Google Play.',

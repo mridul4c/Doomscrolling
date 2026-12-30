@@ -9,8 +9,9 @@ import { resetExitOfferSession } from '../exitSession';
 import { fakeClient, offering, offerings } from '../testing/fixtures';
 import type { PurchasesClient } from '../types';
 import { usePaywall } from '../usePaywall';
+import { trialDates } from '../trialDates';
 import { PaywallScreen, type PaywallContext } from './PaywallScreen';
-import { buildTimeline } from './TrialTimeline';
+import { buildTimeline, type ReminderControl } from './TrialTimeline';
 
 const copy: PaywallCopy = {
   benefits: ['One task a day', 'Real screen-time tracking', 'Streaks and a score'],
@@ -22,14 +23,18 @@ const copy: PaywallCopy = {
   badges: { trial: '{days}-day free trial', savings: 'Save {percent}%' },
   ctaTrial: 'Start free trial',
   ctaNoTrial: 'Continue',
-  disclosureTrial: '{days} days free, then {price} per {period}. Renews until you cancel.',
-  disclosureNoTrial: '{price} per {period}. Renews until you cancel.',
+  disclosureTrial: 'Free until {date}, then {price} per {period}.',
+  disclosureNoTrial: '{price} per {period}, charged today.',
+  renewalNote: 'Needs a subscription. Renews until you cancel in Google Play.',
   timeline: {
     today: 'Today',
-    todayBody: 'Full access',
-    reminderBody: 'Reminder',
-    endBody: 'Trial ends',
-    dayLabel: 'Day {day}',
+    todayBody: 'Everything unlocks',
+    inDays: 'In {days} days',
+    tomorrow: 'Tomorrow',
+    reminderOn: 'We will remind you',
+    reminderOff: 'Want a reminder?',
+    remindMe: 'Remind me',
+    endBody: '{price} per {period}, unless you cancel',
   },
   restore: 'Restore purchases',
   terms: 'Terms',
@@ -39,7 +44,8 @@ const copy: PaywallCopy = {
   retry: 'Try again',
   billingIssue: { body: 'Payment problem', manage: 'Update payment method' },
   exitOffer: {
-    title: 'Wait. One-time offer.',
+    title: 'Before you go: a lower price',
+    titlePlain: 'Before you go: one more option',
     body: '{price} per {period}.',
     badge: 'Save {percent}%',
     was: 'Regular price {price}',
@@ -57,6 +63,7 @@ const copy: PaywallCopy = {
       unknown: 'Something went wrong',
     },
     pending: 'Payment pending',
+    cancelled: 'Nothing was charged',
     restoreNothing: 'Nothing to restore',
     restoreSuccess: 'Restored',
   },
@@ -68,9 +75,13 @@ function Harness({
   client,
   context = 'new',
   handlers,
+  reminder,
+  armDelayMs = 0,
 }: {
   client: PurchasesClient;
   context?: PaywallContext;
+  reminder?: ReminderControl;
+  armDelayMs?: number;
   handlers: Handlers;
 }) {
   const state = usePaywall({
@@ -87,6 +98,9 @@ function Harness({
         state={state}
         copy={copy}
         context={context}
+        reminder={reminder}
+        armDelayMs={armDelayMs}
+        recap="Your plan is ready"
         renderHeadline={(remote) => remote ?? 'Win back 16.8 hours a week'}
         onOpenLegal={handlers.onOpenLegal}
         onManageSubscription={handlers.onManage}
@@ -115,10 +129,10 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('PaywallScreen', () => {
-  it('shows the personalised headline, benefits and both plans with store prices', async () => {
+  it('shows the personalised headline, recap and both plans with store prices', async () => {
     await renderPaywall();
     expect(screen.getByText('Win back 16.8 hours a week')).toBeTruthy();
-    expect(screen.getByText('One task a day')).toBeTruthy();
+    expect(screen.getByTestId('paywall-recap').props.children).toBe('Your plan is ready');
     expect(screen.getByText('$4.99 / week')).toBeTruthy();
     expect(screen.getByText('$39.99 / year')).toBeTruthy();
     expect(screen.getByText('$0.77 / week')).toBeTruthy();
@@ -136,11 +150,7 @@ describe('PaywallScreen', () => {
     expect(screen.getByTestId('plan-$rc_weekly').props.accessibilityState.selected).toBe(true);
     expect(screen.getByText('Start free trial')).toBeTruthy();
     expect(screen.getByTestId('trial-timeline')).toBeTruthy();
-    expect(screen.getByText('Day 2')).toBeTruthy();
-    expect(screen.getByText('Day 3')).toBeTruthy();
-    expect(
-      screen.getByText('3 days free, then $4.99 per week. Renews until you cancel.'),
-    ).toBeTruthy();
+    expect(screen.queryByTestId('paywall-benefits')).toBeNull(); // the timeline takes their place
   });
 
   it('switches to the annual plan: no trial CTA, no timeline, price and renewal disclosed', async () => {
@@ -148,7 +158,9 @@ describe('PaywallScreen', () => {
     await fireEvent.press(screen.getByTestId('plan-$rc_annual'));
     expect(screen.getByText('Continue')).toBeTruthy();
     expect(screen.queryByTestId('trial-timeline')).toBeNull();
-    expect(screen.getByText('$39.99 per year. Renews until you cancel.')).toBeTruthy();
+    expect(screen.getByTestId('paywall-benefits')).toBeTruthy();
+    expect(screen.getByText('One task a day')).toBeTruthy();
+    expect(screen.getByText('$39.99 per year, charged today.')).toBeTruthy();
   });
 
   it('can start with the annual plan selected, through remote metadata', async () => {
@@ -278,7 +290,7 @@ describe('exit offer on the paywall', () => {
 
     await act(async () => void press());
     expect(screen.getByTestId('exit-offer')).toBeTruthy();
-    expect(screen.getByText('Wait. One-time offer.')).toBeTruthy();
+    expect(screen.getByText('Before you go: a lower price')).toBeTruthy();
     expect(screen.getByText('$19.99 per year.')).toBeTruthy();
     expect(screen.getByText('Regular price $39.99')).toBeTruthy();
     expect(screen.getByText('Save 50%')).toBeTruthy();
@@ -309,15 +321,98 @@ describe('exit offer on the paywall', () => {
   });
 });
 
-describe('buildTimeline', () => {
-  const t = copy.timeline;
+describe('trial reminder on the paywall', () => {
+  const show = async (reminder?: ReminderControl) => {
+    await render(<Harness client={fakeClient()} handlers={handlers()} reminder={reminder} />);
+    await act(async () => {});
+  };
 
-  it('is today → reminder the day before → trial ends', () => {
-    expect(buildTimeline(3, t).map((s) => s.label)).toEqual(['Today', 'Day 2', 'Day 3']);
-    expect(buildTimeline(7, t).map((s) => s.label)).toEqual(['Today', 'Day 6', 'Day 7']);
+  it('promises a reminder only when notifications are on', async () => {
+    await show({ on: true, onEnable: jest.fn() });
+    expect(screen.getByText('We will remind you')).toBeTruthy();
+    expect(screen.queryByTestId('timeline-remind-me')).toBeNull();
   });
 
-  it('skips the reminder for a one-day trial', () => {
-    expect(buildTimeline(1, t).map((s) => s.label)).toEqual(['Today', 'Day 1']);
+  it('offers to turn it on when they are off', async () => {
+    const onEnable = jest.fn();
+    await show({ on: false, onEnable });
+    expect(screen.queryByText('We will remind you')).toBeNull();
+    await fireEvent.press(screen.getByTestId('timeline-remind-me'));
+    expect(onEnable).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the reminder out where notifications are not supported', async () => {
+    await show(undefined);
+    expect(screen.queryByTestId('timeline-reminder')).toBeNull();
+    expect(screen.getByTestId('timeline-end')).toBeTruthy();
+  });
+});
+
+describe('accidental presses', () => {
+  it('ignores the button for a moment after the paywall appears, then works', async () => {
+    jest.useFakeTimers();
+    try {
+      const client = fakeClient();
+      await render(<Harness client={client} handlers={handlers()} armDelayMs={700} />);
+      await act(async () => {});
+      await fireEvent.press(screen.getByTestId('paywall-cta'));
+      expect(client.purchase).not.toHaveBeenCalled();
+      await act(async () => void jest.advanceTimersByTime(700));
+      await fireEvent.press(screen.getByTestId('paywall-cta'));
+      await act(async () => {});
+      expect(client.purchase).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('what Google Play asks a trial offer to say', () => {
+  it('shows the price, the period and the first charge date beside the button, and how to cancel', async () => {
+    await renderPaywall();
+    const line = screen.getByTestId('paywall-disclosure').props.children as string;
+    expect(line).toMatch(/^Free until .+, then \$4\.99 per week\.$/);
+    expect(screen.getByTestId('paywall-renewal-note').props.children).toBe(copy.renewalNote);
+    expect(screen.getByText('$4.99 per week, unless you cancel')).toBeTruthy();
+  });
+
+  it('says a plan without a trial is charged today', async () => {
+    await renderPaywall();
+    await fireEvent.press(screen.getByTestId('plan-$rc_annual'));
+    expect(screen.getByTestId('paywall-disclosure').props.children).toBe(
+      '$39.99 per year, charged today.',
+    );
+  });
+});
+
+describe('buildTimeline', () => {
+  const t = copy.timeline;
+  const now = new Date(2026, 11, 29, 12);
+  const base = { now, price: '$4.99', period: 'week', reminder: { on: true } };
+  const labels = (days: number, options = {}) =>
+    buildTimeline(days, t, { ...base, ...options }).map((s) => s.label);
+
+  it('is today → reminder the day before → first charge', () => {
+    expect(labels(3)).toEqual(['Today', 'In 2 days', 'In 3 days']);
+    expect(labels(7)).toEqual(['Today', 'In 6 days', 'In 7 days']);
+    expect(labels(2)).toEqual(['Today', 'Tomorrow', 'In 2 days']);
+  });
+
+  it('skips the reminder for a one-day trial, or when none can be sent', () => {
+    expect(labels(1)).toEqual(['Today', 'Tomorrow']);
+    expect(labels(3, { reminder: undefined })).toEqual(['Today', 'In 3 days']);
+  });
+
+  it('gives real dates and the real price', () => {
+    const steps = buildTimeline(3, t, base);
+    expect(steps[1].date).toMatch(/31/);
+    expect(steps[2].date).toMatch(/1/);
+    expect(steps[2].body).toBe('$4.99 per week, unless you cancel');
+  });
+
+  it('puts the reminder exactly 24 hours before the end, like the notification itself', () => {
+    const dates = trialDates(3, now);
+    expect(dates.endsAt.getTime() - dates.reminderAt!.getTime()).toBe(24 * 3_600_000);
+    expect(trialDates(1, now).reminderAt).toBeNull();
   });
 });

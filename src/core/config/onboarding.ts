@@ -9,6 +9,19 @@ type StepBase = {
   id: string;
   /** Only show on these platforms (e.g. usage-stats steps are Android-only). */
   platforms?: Platform[];
+  /**
+   * Progress segment this step belongs to. Steps with the same phase fill one segment; a step with
+   * no phase in a flow that uses phases is a "moment" (a story, the result) and hides the bar.
+   */
+  phase?: string;
+  /** Background mood. `danger` is for showing a loss, `accent` (default) for everything else. */
+  tone?: 'accent' | 'danger';
+};
+
+/** Swaps copy depending on what the user answered on step `by`. Unlisted answers use the default. */
+export type AnswerVariants<K extends string> = {
+  by: string;
+  copy: Record<string, Partial<Record<K, string>>>;
 };
 
 export type Option = {
@@ -52,6 +65,8 @@ export type SliderStep = StepBase & {
   maxLabel?: string;
   /** Shows a "measure it for me" button when the app provides a measuring handler. */
   measureLabel?: string;
+  /** Live feedback under the slider: `template` with `{value}` = the current value × `factor`. */
+  insight?: { factor: number; template: string };
   /** Analytics only: report the answer as a range of this width instead of the exact value. */
   analyticsBucketSize?: number;
 };
@@ -76,6 +91,31 @@ export type PermissionStep = StepBase & {
   skipLabel: string;
   /** Android notification channel name (needed before the Android 13+ permission prompt). */
   channelName?: string;
+  /** Key into the flow's `visuals` registry, shown instead of the default bell. */
+  visual?: string;
+};
+/** A short message between questions. `{answer}` is the label of the user's (first) answer to `variants.by`. */
+export type StoryStep = StepBase & {
+  type: 'story';
+  title: string;
+  body: string;
+  cta: string;
+  /** Key into the flow's `visuals` registry. */
+  visual?: string;
+  variants?: AnswerVariants<'title' | 'body'>;
+};
+/** Press and hold to make a promise to yourself. A tap alternative is always available. */
+export type PledgeStep = StepBase & {
+  type: 'pledge';
+  title: string;
+  pledge: string;
+  variants?: AnswerVariants<'title' | 'pledge'>;
+  holdLabel: string;
+  holdingLabel: string;
+  doneLabel: string;
+  /** For anyone who cannot press and hold. */
+  tapLabel: string;
+  holdMs: number;
 };
 /** Product-specific screen, looked up in the step registry by `component`. */
 export type CustomStep = StepBase & { type: 'custom'; component: string };
@@ -88,6 +128,8 @@ export type StepConfig =
   | ScaleStep
   | AnalyzingStep
   | PermissionStep
+  | StoryStep
+  | PledgeStep
   | CustomStep;
 
 export type OnboardingConfig = {
@@ -163,6 +205,28 @@ export function validateOnboardingConfig(config: OnboardingConfig): string[] {
       case 'custom':
         if (!step.component.trim()) err(`step "${key}" has no component`);
         break;
+      case 'story':
+      case 'pledge': {
+        if (step.type === 'pledge' && step.holdMs <= 0)
+          err(`step "${key}" needs a positive hold time`);
+        if (!step.variants) break;
+        const source = config.steps[step.variants.by];
+        const options =
+          source?.type === 'single' || source?.type === 'multi'
+            ? source.options
+            : source?.type === 'scale'
+              ? source.points
+              : null;
+        if (!options) {
+          err(`step "${key}" varies by "${step.variants.by}", which is not a choice step`);
+          break;
+        }
+        for (const id of Object.keys(step.variants.copy)) {
+          if (!options.some((o) => o.id === id))
+            err(`step "${key}" has copy for unknown answer "${id}"`);
+        }
+        break;
+      }
       default:
         break;
     }

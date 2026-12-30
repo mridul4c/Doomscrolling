@@ -22,6 +22,13 @@ export const REMINDER_HORIZON_DAYS = 7;
 /** The trial-end reminder goes out this long before the trial ends. */
 export const TRIAL_REMINDER_LEAD_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * For someone who finished the quiz, allowed notifications and stopped at the paywall: two quiet
+ * reminders that their plan is waiting, then nothing. Days count from finishing the quiz.
+ */
+export const START_REMINDER_DAYS = [1, 3] as const;
+export const START_REMINDER_TIME: ClockTime = { hour: 19, minute: 0 };
+
 /** Never schedule something that is about to be in the past. */
 export const MIN_LEAD_MS = 60 * 1000;
 
@@ -42,7 +49,7 @@ export const REMINDER_CHANNELS = {
 export const ALL_REMINDER_CHANNELS: readonly ChannelSpec[] = Object.values(REMINDER_CHANNELS);
 
 /** Ids of notifications this app schedules (so nothing else is ever cancelled). */
-export const REMINDER_ID_PREFIXES = ['daily:', 'evening:', 'trial-end'] as const;
+export const REMINDER_ID_PREFIXES = ['daily:', 'evening:', 'trial-end', 'start:'] as const;
 
 export const ownsReminderId = (id: string): boolean =>
   REMINDER_ID_PREFIXES.some((prefix) => id.startsWith(prefix));

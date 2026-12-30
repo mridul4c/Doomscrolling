@@ -6,16 +6,19 @@ import { fillTemplate } from '@/core/config';
 import type { CustomStepProps } from '@/core/onboarding';
 import { StepLayout } from '@/core/onboarding/ui/StepLayout';
 import { useTheme } from '@/core/theme';
-import { Button, Text } from '@/core/ui';
+import { Button, Reveal, Text } from '@/core/ui';
+import { appNow } from '@/product/clock';
 import { planPreviewCopy } from '@/product/config/resultCopy';
 import { parseQuizProfile } from '@/product/domain/answers';
+import { builtForLabels } from '@/product/domain/builtFor';
 import { formatDecimal } from '@/product/domain/calc';
+import { goalDateLabel } from '@/product/domain/format';
 import { buildPlan } from '@/product/domain/plan';
 import { computeTargets, targetCurve } from '@/product/domain/target';
 
 const PREVIEW_DAYS = 3;
 
-/** "Your 30-day plan to win back X hours a week": first three tasks + the projected curve. */
+/** The user's own goal and date, the curve that gets there, and their real first three tasks. */
 export function PlanPreviewStep({ answers, next }: CustomStepProps) {
   const { colors, radii, spacing } = useTheme();
   const profile = useMemo(() => parseQuizProfile(answers), [answers]);
@@ -24,7 +27,9 @@ export function PlanPreviewStep({ answers, next }: CustomStepProps) {
     () => targetCurve(profile.dailyHours, targets.dayThirtyHours),
     [profile, targets],
   );
-  const plan = useMemo(() => buildPlan(profile).slice(0, PREVIEW_DAYS), [profile]);
+  const plan = useMemo(() => buildPlan(profile), [profile]);
+  const labels = useMemo(() => builtForLabels(answers), [answers]);
+  const date = useMemo(() => goalDateLabel(appNow()), []);
 
   const hoursText = formatDecimal(targets.hoursWonPerWeek);
   const hoursLabel = `${hoursText} ${
@@ -35,14 +40,14 @@ export function PlanPreviewStep({ answers, next }: CustomStepProps) {
 
   return (
     <StepLayout
-      title={fillTemplate(planPreviewCopy.headline, { hours: hoursLabel })}
+      title={fillTemplate(planPreviewCopy.headline, { from, to, date })}
       footer={<Button label={planPreviewCopy.cta} onPress={next} testID="step-cta" />}
     >
-      <View style={{ gap: spacing.lg }}>
-        <View style={{ gap: spacing.xs }}>
+      <View style={{ gap: spacing.md }}>
+        <Reveal style={{ gap: spacing.xs }}>
           <LineChart
             values={curve}
-            height={84}
+            height={56}
             yMax={profile.dailyHours}
             accessibilityLabel={fillTemplate(planPreviewCopy.chartLabel, { from, to })}
           />
@@ -51,15 +56,50 @@ export function PlanPreviewStep({ answers, next }: CustomStepProps) {
               {fillTemplate(planPreviewCopy.chartToday, { hours: from })}
             </Text>
             <Text variant="caption" color="accent">
-              {fillTemplate(planPreviewCopy.chartDay30, { hours: to })}
+              {fillTemplate(planPreviewCopy.chartDay30, { hours: to, date })}
             </Text>
           </View>
-        </View>
+          <Text variant="bodyStrong" testID="plan-per-week">
+            {fillTemplate(planPreviewCopy.perWeek, { hours: hoursLabel })}
+          </Text>
+        </Reveal>
+
+        {labels.length > 0 ? (
+          <Reveal
+            index={1}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: spacing.xs,
+            }}
+          >
+            <Text variant="caption" color="textMuted">
+              {planPreviewCopy.builtFor}
+            </Text>
+            {labels.map((label) => (
+              <View
+                key={label}
+                style={{
+                  paddingVertical: 3,
+                  paddingHorizontal: 10,
+                  borderRadius: radii.pill,
+                  backgroundColor: colors.accentMuted,
+                }}
+              >
+                <Text variant="caption" color="accent">
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </Reveal>
+        ) : null}
 
         <View style={{ gap: spacing.sm }}>
-          {plan.map((day) => (
-            <View
+          {plan.slice(0, PREVIEW_DAYS).map((day, index) => (
+            <Reveal
               key={day.day}
+              index={index + 2}
               testID={`plan-day-${day.day}`}
               style={{
                 flexDirection: 'row',
@@ -81,8 +121,13 @@ export function PlanPreviewStep({ answers, next }: CustomStepProps) {
               >
                 {day.title}
               </Text>
-            </View>
+            </Reveal>
           ))}
+          <Reveal index={5}>
+            <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+              {fillTemplate(planPreviewCopy.more, { count: plan.length - PREVIEW_DAYS })}
+            </Text>
+          </Reveal>
         </View>
       </View>
     </StepLayout>

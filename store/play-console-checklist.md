@@ -24,7 +24,7 @@ Use `store/data-safety.md` for the answers.
 
 ### App access instructions (paste into the form)
 
-> QuitScroll has no accounts or sign-in. After a short onboarding quiz, the app asks for a subscription (Google Play Billing) before the main screens unlock. To review the full app: complete the quiz (any answers), then on the subscription screen choose a plan and tap "Start free trial" (or "Continue"). The app is in internal/closed testing with licence-tester accounts, which complete the purchase without being charged. Usage access (Settings → Usage access) is optional: tap "Not now" in the explainer to skip it, or follow the on-screen steps to try it.
+> QuitScroll has no accounts or sign-in. After a short onboarding quiz, the app asks for a subscription (Google Play Billing) before the main screens unlock. To review the full app: complete the quiz (any answers), then on the subscription screen choose a plan and tap "Start my 3-day free trial" (or "Start my plan"). The app is in internal/closed testing with licence-tester accounts, which complete the purchase without being charged. Usage access (Settings → Usage access) is optional: tap "Not now" in the explainer to skip it, or follow the on-screen steps to try it.
 
 *Risk:* reviewers who cannot complete a purchase may reject the app as inaccessible. If that happens, reply with a screen recording of the flow, or add the reviewer's Google account as a licence tester.
 

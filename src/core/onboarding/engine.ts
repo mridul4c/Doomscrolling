@@ -1,4 +1,6 @@
+import { fillTemplate } from '../config/template';
 import type {
+  AnswerVariants,
   Option,
   OptionLayout,
   SingleSelectStep,
@@ -11,6 +13,10 @@ export type SliderRange = { min: number; max: number; step: number; maxLabel?: s
 
 /** What "measure it for me" returns: the value (or null) and an optional note to show under the button. */
 export type MeasureResult = { value: number | null; note?: string };
+
+/** Companion answer recording where a slider value came from, e.g. "screen_time:source". */
+export const sourceKey = (stepId: string): string => `${stepId}:source`;
+export const MEASURED = 'measured';
 
 export type AnswerValue = string | string[] | number;
 export type Answers = Record<string, AnswerValue>;
@@ -57,6 +63,68 @@ export function toggleSelection(
 export function nextStepId(steps: StepConfig[], id: string): string | null {
   const index = steps.findIndex((step) => step.id === id);
   return index >= 0 && index < steps.length - 1 ? steps[index + 1].id : null;
+}
+
+export type PhaseProgress = {
+  /** Fill of each segment, 0–1, in flow order. */
+  segments: number[];
+  /** 0–1 across the whole flow, for screen readers. */
+  overall: number;
+};
+
+/**
+ * Segmented progress for flows that use phases. Null means "show no bar": the current step has no
+ * phase while others do. Flows without any phase get a single segment.
+ */
+export function phaseProgress(steps: StepConfig[], index: number): PhaseProgress | null {
+  const overall = steps.length > 0 ? (index + 1) / steps.length : 0;
+  const phases = [...new Set(steps.flatMap((s) => (s.phase ? [s.phase] : [])))];
+  if (phases.length === 0) return { segments: [overall], overall };
+  if (!steps[index]?.phase) return null;
+  const segments = phases.map((phase) => {
+    const positions = steps.flatMap((s, i) => (s.phase === phase ? [i] : []));
+    return positions.filter((i) => i <= index).length / positions.length;
+  });
+  return { segments, overall };
+}
+
+/** The first answer the user gave on a choice step. */
+function firstAnswer(answers: Answers, stepId: string): string | undefined {
+  const value = answers[stepId];
+  return Array.isArray(value) ? value[0] : typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * Copy for a story or pledge: the variant for the user's answer if there is one, else the default,
+ * with `{answer}` filled in from that answer's label.
+ */
+export function resolveCopy<K extends string>(
+  base: Record<K, string>,
+  variants: AnswerVariants<K> | undefined,
+  steps: Record<string, StepConfig>,
+  answers: Answers,
+): Record<K, string> {
+  const answerId = variants ? firstAnswer(answers, variants.by) : undefined;
+  const source = variants ? steps[variants.by] : undefined;
+  const label = source && answerId ? findOption(source, answerId)?.label : undefined;
+  const override = variants && answerId ? variants.copy[answerId] : undefined;
+  const out = { ...base };
+  for (const key of Object.keys(base) as K[]) {
+    out[key] = fillTemplate(override?.[key] ?? base[key], { answer: label });
+  }
+  return out;
+}
+
+/** "That's 42 hours a week." under a slider. */
+export function sliderInsight(
+  step: { insight?: { factor: number; template: string } },
+  value: number,
+): string | null {
+  return step.insight
+    ? fillTemplate(step.insight.template, {
+        value: formatSliderValue(value * step.insight.factor),
+      })
+    : null;
 }
 
 /** Back never lands on the analysing screen (it only plays forward). */

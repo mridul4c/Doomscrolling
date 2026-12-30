@@ -9,14 +9,17 @@ export type ScreenProps = {
   /** Onboarding screens must fit without scrolling; leave false there. */
   scroll?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Drawn edge to edge behind the content (e.g. `<Glow />`). */
+  background?: ReactNode;
 };
 
-export function Screen({ children, scroll = false, style }: ScreenProps) {
+export function Screen({ children, scroll = false, style, background }: ScreenProps) {
   const { colors, layout } = useTheme();
   const padding = { paddingHorizontal: layout.screenPaddingX };
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.bg }]}>
+      {background}
       {scroll ? (
         <ScrollView
           contentContainerStyle={[styles.scrollContent, padding, style]}

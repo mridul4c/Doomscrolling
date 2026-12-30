@@ -59,9 +59,12 @@ export const STEP = {
   goal: 'goal',
   pastAttempts: 'past_attempts',
   commitment: 'commitment',
+  storyFeed: 'story_feed',
+  storyPlan: 'story_plan',
   analyzing: 'analyzing',
   result: 'result',
-  shareResult: 'share_result',
+  winBack: 'win_back',
   planPreview: 'plan_preview',
+  pledge: 'pledge',
   notifications: 'notifications',
 } as const;

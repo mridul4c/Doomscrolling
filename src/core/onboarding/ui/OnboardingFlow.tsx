@@ -19,15 +19,20 @@ import type { ExperimentProvider } from '../../config/experiments';
 import { haptics } from '../../haptics';
 import { requestNotificationPermission } from '../../permissions/notifications';
 import { useTheme } from '../../theme/theme';
+import { Glow } from '../../ui/Glow';
 import { Screen } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
 import {
   answerForAnalytics,
   defaultAnswer,
   findOption,
+  MEASURED,
   nextStepId,
+  phaseProgress,
   previousStepId,
+  resolveCopy,
   resolveStartIndex,
+  sourceKey,
   type AnswerValue,
   type Answers,
   type MeasureResult,
@@ -40,14 +45,16 @@ import {
   setOnboardingVariant,
   useOnboardingState,
 } from '../state';
-import { ProgressBar } from './ProgressBar';
+import { SegmentedProgress } from './SegmentedProgress';
 import { AnalyzingStepView } from './steps/AnalyzingStepView';
 import { EndStepView } from './steps/EndStepView';
 import { InfoStepView } from './steps/InfoStepView';
 import { PermissionStepView } from './steps/PermissionStepView';
+import { PledgeStepView } from './steps/PledgeStepView';
 import { ScaleStepView } from './steps/ScaleStepView';
 import { MultiSelectView, SingleSelectView } from './steps/SelectStepView';
 import { SliderStepView } from './steps/SliderStepView';
+import { StoryStepView, type VisualProps } from './steps/StoryStepView';
 
 /** Props every product-supplied (`custom`) step receives. */
 export type CustomStepProps = {
@@ -64,6 +71,8 @@ export type OnboardingFlowProps = {
   experiments: ExperimentProvider;
   /** Registry for `custom` steps, keyed by `step.component`. */
   customSteps: Record<string, ComponentType<CustomStepProps>>;
+  /** Pictures for `story` and `permission` steps, keyed by `step.visual`. */
+  visuals?: Record<string, ComponentType<VisualProps>>;
   /** Name of the experiment that picks the flow variant. */
   experimentName?: string;
   labels?: { back: string; continue: string };
@@ -71,6 +80,7 @@ export type OnboardingFlowProps = {
   onMeasureScreenTime?: () => Promise<MeasureResult>;
 };
 
+const NO_VISUALS: Record<string, ComponentType<VisualProps>> = {};
 const DEFAULT_LABELS = { back: 'Back', continue: 'Continue' };
 const SELECT_ADVANCE_DELAY_MS = 180;
 
@@ -79,6 +89,7 @@ export function OnboardingFlow({
   platform,
   experiments,
   customSteps,
+  visuals = NO_VISUALS,
   experimentName = 'onboarding',
   labels = DEFAULT_LABELS,
   onMeasureScreenTime,
@@ -99,6 +110,8 @@ export function OnboardingFlow({
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const [ended, setEnded] = useState<{ title: string; body: string } | null>(null);
   const [drafts, setDrafts] = useState<Answers>({});
+  /** Slider values that came from the phone, by step. */
+  const [measured, setMeasured] = useState<Record<string, number>>({});
 
   const step: StepConfig | undefined = steps[index];
 
@@ -176,13 +189,18 @@ export function OnboardingFlow({
     (value: AnswerValue) => {
       if (!step) return;
       setOnboardingAnswer(step.id, value);
+      // Real screen time stays on the phone: analytics only learns that it was measured.
+      const isMeasured = step.type === 'slider' && measured[step.id] === value;
+      if (step.type === 'slider') {
+        setOnboardingAnswer(sourceKey(step.id), isMeasured ? MEASURED : 'self_reported');
+      }
       track('onboarding_answer', {
         step_id: step.id,
         step_index: index,
-        answer: answerForAnalytics(step, value),
+        answer: isMeasured ? MEASURED : answerForAnalytics(step, value),
       });
     },
-    [step, index],
+    [step, index, measured],
   );
 
   /** Single-choice answers advance on tap; an `endsFlow` option stops the flow instead. */
@@ -225,6 +243,7 @@ export function OnboardingFlow({
   const enter = direction === 'forward' ? FadeInRight : FadeInLeft;
   const exit = direction === 'forward' ? FadeOutLeft : FadeOutRight;
   const canGoBack = !ended && step.type !== 'analyzing' && previousStepId(steps, step.id) !== null;
+  const progress = ended ? null : phaseProgress(steps, index);
 
   const renderStep = () => {
     if (ended) {
@@ -286,6 +305,7 @@ export function OnboardingFlow({
             onContinue={continueFromDraft}
             continueLabel={labels.continue}
             onMeasure={onMeasureScreenTime}
+            onMeasured={(value) => setMeasured((prev) => ({ ...prev, [step.id]: value }))}
           />
         );
       case 'analyzing':
@@ -294,13 +314,55 @@ export function OnboardingFlow({
         return (
           <PermissionStepView
             step={step}
+            Visual={step.visual ? visuals[step.visual] : undefined}
+            answers={state.answers}
             onAllow={() => allowNotifications(step.channelName ?? step.title)}
             onSkip={() => {
-              track('notification_permission', { granted: false });
+              track('notification_permission', { granted: false, source: 'onboarding' });
               next();
             }}
           />
         );
+      case 'story': {
+        const text = resolveCopy(
+          { title: step.title, body: step.body },
+          step.variants,
+          config.steps,
+          state.answers,
+        );
+        return (
+          <StoryStepView
+            title={text.title}
+            body={text.body}
+            cta={step.cta}
+            Visual={step.visual ? visuals[step.visual] : undefined}
+            answers={state.answers}
+            onContinue={() => {
+              haptics.light();
+              next();
+            }}
+          />
+        );
+      }
+      case 'pledge': {
+        const text = resolveCopy(
+          { title: step.title, pledge: step.pledge },
+          step.variants,
+          config.steps,
+          state.answers,
+        );
+        return (
+          <PledgeStepView
+            step={step}
+            title={text.title}
+            pledge={text.pledge}
+            onDone={(method) => {
+              track('pledge_made', { step_id: step.id, method });
+              next();
+            }}
+          />
+        );
+      }
       case 'custom': {
         const Custom = customSteps[step.component];
         if (!Custom) {
@@ -314,7 +376,7 @@ export function OnboardingFlow({
   };
 
   return (
-    <Screen>
+    <Screen background={<Glow tone={step.tone} />}>
       <View style={[styles.header, { gap: spacing.md }]}>
         <Pressable
           accessibilityRole="button"
@@ -328,7 +390,7 @@ export function OnboardingFlow({
         >
           <Text variant="heading">‹</Text>
         </Pressable>
-        <ProgressBar progress={(index + 1) / steps.length} />
+        {progress ? <SegmentedProgress progress={progress} /> : <View style={styles.body} />}
         <View style={styles.back} />
       </View>
       <View style={styles.body}>

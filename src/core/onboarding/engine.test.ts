@@ -5,9 +5,12 @@ import {
   defaultAnswer,
   formatSliderValue,
   nextStepId,
+  phaseProgress,
   previousStepId,
+  resolveCopy,
   resolveLayout,
   resolveStartIndex,
+  sliderInsight,
   sliderLabel,
   snapSliderValue,
   toggleSelection,
@@ -132,5 +135,75 @@ describe('answerForAnalytics', () => {
   it('passes plain values through', () => {
     expect(answerForAnalytics(steps[1], 'o1')).toBe('o1');
     expect(answerForAnalytics({ ...slider, analyticsBucketSize: undefined }, 6.5)).toBe('6.5');
+  });
+});
+
+describe('phaseProgress', () => {
+  const q = (id: string, phase?: string): StepConfig => ({
+    id,
+    type: 'info',
+    title: id,
+    cta: 'Go',
+    phase,
+  });
+  const steps = [q('hook'), q('a1', 'a'), q('a2', 'a'), q('story'), q('b1', 'b'), q('end')];
+
+  it('fills one segment per phase as its steps go by', () => {
+    expect(phaseProgress(steps, 1)?.segments).toEqual([0.5, 0]);
+    expect(phaseProgress(steps, 2)?.segments).toEqual([1, 0]);
+    expect(phaseProgress(steps, 4)?.segments).toEqual([1, 1]);
+  });
+
+  it('hides the bar on steps without a phase', () => {
+    for (const index of [0, 3, 5]) expect(phaseProgress(steps, index)).toBeNull();
+  });
+
+  it('is a single bar in a flow that uses no phases', () => {
+    const plain = [q('x'), q('y')];
+    expect(phaseProgress(plain, 0)).toEqual({ segments: [0.5], overall: 0.5 });
+    expect(phaseProgress(plain, 1)).toEqual({ segments: [1], overall: 1 });
+  });
+});
+
+describe('resolveCopy', () => {
+  const steps: Record<string, StepConfig> = {
+    apps: {
+      id: 'apps',
+      type: 'multi',
+      title: 'Apps',
+      options: [
+        { id: 'one', label: 'App One' },
+        { id: 'two', label: 'App Two' },
+      ],
+    },
+  };
+  const base = { title: 'Default', body: '{answer} never ends.' };
+  const variants = { by: 'apps', copy: { two: { title: 'Two!' } } };
+
+  it('fills in the label of the first answer', () => {
+    expect(resolveCopy(base, variants, steps, { apps: ['one', 'two'] })).toEqual({
+      title: 'Default',
+      body: 'App One never ends.',
+    });
+  });
+
+  it('overrides only the parts the variant gives', () => {
+    expect(resolveCopy(base, variants, steps, { apps: ['two'] })).toEqual({
+      title: 'Two!',
+      body: 'App Two never ends.',
+    });
+  });
+
+  it('uses the default when there are no variants', () => {
+    expect(resolveCopy({ title: 'T' }, undefined, steps, {})).toEqual({ title: 'T' });
+  });
+});
+
+describe('sliderInsight', () => {
+  it('answers back with the value scaled up', () => {
+    expect(sliderInsight({ insight: { factor: 7, template: '{value} a week' } }, 5.5)).toBe(
+      '38.5 a week',
+    );
+    expect(sliderInsight({}, 5)).toBeNull();
   });
 });

@@ -41,7 +41,7 @@ export function PlanCard({ plan, selected, copy, savingsPercent, onPress }: Plan
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
-        paddingVertical: spacing.md,
+        paddingVertical: 10,
         paddingHorizontal: spacing.lg,
         borderRadius: radii.md,
         borderWidth: 2,

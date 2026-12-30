@@ -15,16 +15,26 @@ export type PaywallCopy = {
   badges: { trial: string; savings: string };
   ctaTrial: string;
   ctaNoTrial: string;
-  /** `{days}`, `{price}`, `{period}`. Must state price, billing period and that it renews. */
+  /**
+   * The line right under the button, in full-strength text: what is paid and when.
+   * `{days}`, `{price}`, `{period}`, `{date}` (first charge).
+   */
   disclosureTrial: string;
   disclosureNoTrial: string;
+  /** Google Play: say that a subscription is needed, that it renews, and how to cancel. */
+  renewalNote: string;
   timeline: {
     today: string;
     todayBody: string;
-    reminderBody: string;
+    /** `{days}`, `{date}` */
+    inDays: string;
+    tomorrow: string;
+    /** Shown when notifications are on, and when they are off. */
+    reminderOn: string;
+    reminderOff: string;
+    remindMe: string;
+    /** `{price}`, `{period}` */
     endBody: string;
-    /** `{day}` */
-    dayLabel: string;
   };
   restore: string;
   terms: string;
@@ -34,7 +44,9 @@ export type PaywallCopy = {
   retry: string;
   billingIssue: { body: string; manage: string };
   exitOffer: {
+    /** Used only when the offer really is cheaper than the regular plan. */
     title: string;
+    titlePlain: string;
     /** `{price}`, `{period}` */
     body: string;
     /** `{percent}` */

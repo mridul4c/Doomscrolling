@@ -5,6 +5,7 @@ import type { PlanState } from '../domain/planState';
 
 const PLAN_KEY = 'plan:v1';
 const HANDLED_KEY = 'milestones:handled';
+const WELCOMED_KEY = 'welcome:seen';
 
 export function loadPlanState(kv: KeyValueStore): PlanState | null {
   const raw = kv.get(PLAN_KEY);
@@ -44,4 +45,13 @@ export function saveHandledMilestones(kv: KeyValueStore, handled: number[]): voi
 export function clearPlanStorage(kv: KeyValueStore): void {
   kv.remove(PLAN_KEY);
   kv.remove(HANDLED_KEY);
+}
+
+/** The screen after the first purchase has been seen. Survives "Reset plan". */
+export function loadWelcomed(kv: KeyValueStore): boolean {
+  return kv.get(WELCOMED_KEY) === '1';
+}
+
+export function saveWelcomed(kv: KeyValueStore): void {
+  kv.set(WELCOMED_KEY, '1');
 }

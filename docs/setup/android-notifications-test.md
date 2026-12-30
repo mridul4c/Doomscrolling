@@ -3,7 +3,7 @@
 Needs a real Android phone (Android 13+ ideal, also try 12 or older if you have one) with a development build installed.
 
 ## 1. Permission
-1. Fresh install, finish the quiz. On "Stay on track with gentle reminders" tap **Turn on reminders**. Expect Android's "Allow notifications?" prompt. Allow it.
+1. Fresh install, finish the quiz. On "Want a nudge at the right moment?" tap **Turn on reminders**. Expect Android's "Allow notifications?" prompt. Allow it.
 2. Repeat on a fresh install and choose **Not now**. Later, open **Settings → Reminders**: the switch is off. Turn it on: expect the Android prompt. Deny it twice: expect "Notifications are turned off… Open settings".
 3. In Android's system settings, switch notifications on for QuitScroll and come back: the switch should turn on by itself.
 

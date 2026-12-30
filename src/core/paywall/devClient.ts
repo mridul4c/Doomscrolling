@@ -69,7 +69,7 @@ export function createDevPurchasesClient(
         kind: 'success',
         entitlement: makeEntitlementState(plan.trialDays ? 'trial' : 'active', {
           willRenew: true,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          expiresAt: new Date(Date.now() + (plan.trialDays ?? 365) * 24 * 60 * 60 * 1000),
         }),
       };
     },

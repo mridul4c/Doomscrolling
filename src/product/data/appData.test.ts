@@ -33,6 +33,7 @@ describe('createAppData', () => {
       usage: [],
       appUsage: [],
       handledMilestones: [],
+      welcomed: false,
     });
   });
 
@@ -101,6 +102,16 @@ describe('createAppData', () => {
     expect(sorted(reopen().store.get().handledMilestones)).toEqual([7, 14]);
   });
 
+  it('remembers the welcome screen across launches and plan resets', () => {
+    const { data, reopen } = setup();
+    data.markWelcomed();
+    data.resetPlan();
+    expect(data.store.get().welcomed).toBe(true);
+    expect(reopen().store.get().welcomed).toBe(true);
+    data.deleteAll();
+    expect(data.store.get().welcomed).toBe(false);
+  });
+
   it('notifies subscribers when data changes', () => {
     const { data } = setup();
     const seen = jest.fn();
@@ -124,6 +135,7 @@ describe('createAppData', () => {
       usage: [],
       appUsage: [],
       handledMilestones: [],
+      welcomed: false,
     });
   });
 

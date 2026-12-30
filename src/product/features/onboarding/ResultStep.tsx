@@ -1,83 +1,118 @@
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { track } from '@/core/analytics';
+import { UnitGrid } from '@/core/charts';
 import { fillTemplate } from '@/core/config';
 import { haptics } from '@/core/haptics';
 import { StepLayout } from '@/core/onboarding/ui/StepLayout';
-import type { CustomStepProps } from '@/core/onboarding';
+import { MEASURED, sourceKey, type CustomStepProps } from '@/core/onboarding';
 import { useTheme } from '@/core/theme';
-import { Button, Text, useCountUp, useReduceMotion } from '@/core/ui';
+import { Button, Reveal, Text, useCountUp, useReduceMotion } from '@/core/ui';
+import { STEP } from '@/product/config/ids';
 import { resultCopy } from '@/product/config/resultCopy';
 import { parseQuizProfile } from '@/product/domain/answers';
-import {
-  computeShockResult,
-  formatDecimal,
-  goalEquivalent,
-  yearsBucket,
-} from '@/product/domain/calc';
+import { computeShockResult, yearsBucket } from '@/product/domain/calc';
+import { formatSpan } from '@/product/domain/format';
 
-/** The shock number: years of remaining life on the phone, with a per-year and per-goal view. */
+import { ShareResult } from './ShareResult';
+import { SpanHeadline } from './SpanHeadline';
+
+const COUNT_MS = 1600;
+
+/** The cost: years of the user's own remaining life, drawn one square per year. */
 export function ResultStep({ answers, next }: CustomStepProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const profile = useMemo(() => parseQuizProfile(answers), [answers]);
   const result = useMemo(() => computeShockResult(profile), [profile]);
-  const equivalent = useMemo(() => goalEquivalent(profile.dailyHours, profile.timeBack), [profile]);
+  const span = formatSpan(result.yearsOnPhone);
 
   const reducedMotion = useReduceMotion();
-  const shown = useCountUp(result.yearsOnPhone, 1400, !reducedMotion);
-  const finalText = formatDecimal(result.yearsOnPhone);
-  const unit = finalText === '1' ? resultCopy.unitOne : resultCopy.unitMany;
+  const progress = useCountUp(1, COUNT_MS, !reducedMotion);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
-    // Self-reported only until M6; the exact figure never goes to analytics.
-    track('result_viewed', {
-      source: 'self_reported',
-      years_bucket: yearsBucket(result.yearsOnPhone),
-    });
-    haptics.success();
+    // The exact figure never goes to analytics, and nothing at all if the phone measured it.
+    track(
+      'result_viewed',
+      answers[sourceKey(STEP.screenTime)] === MEASURED
+        ? { source: 'measured' }
+        : { source: 'self_reported', years_bucket: yearsBucket(result.yearsOnPhone) },
+    );
+    const timer = setTimeout(() => haptics.success(), COUNT_MS);
+    return () => clearTimeout(timer);
     // Fire once per view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <StepLayout footer={<Button label={resultCopy.cta} onPress={next} testID="step-cta" />}>
-      <View style={{ flex: 1, justifyContent: 'center', gap: spacing.sm }}>
-        <Text variant="heading" color="textMuted">
-          {resultCopy.lead}
-        </Text>
-        <View
-          accessible
-          accessibilityLabel={`${finalText} ${unit}`}
-          style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.md }}
-        >
-          <Text variant="display" color="accent" testID="result-years">
-            {formatDecimal(shown)}
-          </Text>
-          <Text variant="title">{unit}</Text>
-        </View>
-        <Text variant="heading">{resultCopy.tail}</Text>
+  // While the share card is open, Android back closes it instead of leaving the step.
+  useEffect(() => {
+    if (!sharing) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSharing(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [sharing]);
 
-        <View
-          style={{
-            marginTop: spacing.xl,
-            gap: spacing.md,
-            padding: spacing.lg,
-            borderRadius: radii.lg,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <Text variant="bodyStrong">
-            {fillTemplate(resultCopy.perYear, { days: Math.round(result.daysPerYear) })}
-          </Text>
-          <Text color="textMuted">
-            {fillTemplate(resultCopy.perGoal, { equivalent: equivalent.text })}
-          </Text>
+  return (
+    <View style={{ flex: 1 }}>
+      <StepLayout
+        footer={
+          <View style={{ gap: spacing.xs }}>
+            <Button label={resultCopy.cta} onPress={next} testID="step-cta" />
+            <Button
+              variant="ghost"
+              label={resultCopy.share}
+              onPress={() => setSharing(true)}
+              testID="result-share"
+              style={{ minHeight: 44 }}
+            />
+          </View>
+        }
+      >
+        <View style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
+          <SpanHeadline
+            lead={resultCopy.lead}
+            tail={resultCopy.tail}
+            span={span}
+            shown={span.amount * progress}
+            color="danger"
+            testID="result-years"
+          />
+          <View style={{ gap: spacing.sm }}>
+            <UnitGrid
+              total={result.remainingYears}
+              segments={[{ value: result.yearsOnPhone * progress, color: colors.danger }]}
+              accessibilityLabel={fillTemplate(resultCopy.gridA11y, {
+                total: Math.round(result.remainingYears),
+                value: span.value,
+                unit: span.unit,
+              })}
+            />
+            <Text variant="caption" color="textMuted">
+              {resultCopy.gridLabel}
+            </Text>
+          </View>
+          <Reveal delayMs={reducedMotion ? 0 : COUNT_MS}>
+            <Text variant="bodyStrong" testID="result-per-year">
+              {fillTemplate(resultCopy.perYear, { days: Math.round(result.daysPerYear) })}
+            </Text>
+            <Text variant="caption" color="textMuted">
+              {resultCopy.finePrint}
+            </Text>
+          </Reveal>
         </View>
-        <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
-          {resultCopy.finePrint}
-        </Text>
-      </View>
-    </StepLayout>
+      </StepLayout>
+      {sharing ? (
+        <View
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}
+          accessibilityViewIsModal
+          testID="share-overlay"
+        >
+          <ShareResult answers={answers} onClose={() => setSharing(false)} />
+        </View>
+      ) : null}
+    </View>
   );
 }

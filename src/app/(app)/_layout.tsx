@@ -8,6 +8,7 @@ import { BillingIssueBanner } from '@/core/paywall';
 import { useTheme } from '@/core/theme';
 import { subscriptionNoticeCopy } from '@/product/config/paywallCopy';
 import { manageSubscriptionUrl } from '@/product/features/paywall/PaywallRoute';
+import { WelcomeScreen } from '@/product/features/welcome/WelcomeScreen';
 import { useReminderSync } from '@/product/reminders/context';
 import { useUsageSync } from '@/product/usage/useUsageSync';
 
@@ -31,6 +32,7 @@ export default function AppLayout() {
         </View>
       ) : null}
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+      <WelcomeScreen />
     </View>
   );
 }

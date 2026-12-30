@@ -8,6 +8,7 @@ export {
   useOnboardingState,
   type OnboardingState,
 } from './state';
+export type { VisualProps } from './ui/steps/StoryStepView';
 export {
   OnboardingFlow,
   type CustomStepProps,

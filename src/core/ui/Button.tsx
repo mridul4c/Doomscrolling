@@ -56,7 +56,8 @@ export function Button({
           minHeight: layout.buttonHeight,
           borderRadius: radii.pill,
           backgroundColor: background,
-          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+          opacity: disabled ? 0.4 : pressed ? 0.9 : 1,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         style,
       ]}

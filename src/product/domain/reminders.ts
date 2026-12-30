@@ -1,7 +1,14 @@
 import { fillTemplate } from '@/core/config';
 import type { EntitlementStatus } from '@/core/entitlement';
 import type { ScheduledReminder } from '@/core/notifications';
-import { addDays, atLocalTime, diffDays, type ClockTime, type LocalDate } from '@/core/time';
+import {
+  addDays,
+  atLocalTime,
+  diffDays,
+  toLocalDate,
+  type ClockTime,
+  type LocalDate,
+} from '@/core/time';
 
 import { PLAN_DAYS } from '../config/calc';
 import { reminderCopy } from '../config/reminderCopy';
@@ -9,6 +16,8 @@ import {
   MIN_LEAD_MS,
   REMINDER_CHANNELS,
   REMINDER_HORIZON_DAYS,
+  START_REMINDER_DAYS,
+  START_REMINDER_TIME,
   TRIAL_REMINDER_LEAD_MS,
 } from '../config/reminders';
 import type { PlanState } from './planState';
@@ -25,11 +34,14 @@ export type ReminderPlanInput = {
   /** Today's screen time is already known (tracked or logged). */
   usageKnownToday: boolean;
   trial: { status: EntitlementStatus; expiresAt: Date | null; willRenew: boolean | null };
+  /** Set while the user has finished the quiz but not started: when, and their Day 1 task. */
+  waiting?: { since: Date; firstTask: string };
 };
 
 export const dailyReminderId = (date: LocalDate) => `daily:${date}`;
 export const eveningReminderId = (date: LocalDate) => `evening:${date}`;
 export const TRIAL_REMINDER_ID = 'trial-end';
+export const startReminderId = (day: number) => `start:${day}`;
 
 /**
  * Every notification the app wants on the phone right now, soonest first.
@@ -37,6 +49,7 @@ export const TRIAL_REMINDER_ID = 'trial-end';
  * - Daily task reminder and evening check-in for the next week of the 30-day plan, in the
  *   user's local time. Today's are skipped once they have no point: the task is done (morning),
  *   or the task is done and the screen time is known (evening).
+ * - Two "your plan is ready" reminders if the user finished the quiz but has not started.
  * - One reminder the day before a free trial ends, unless the user already cancelled it.
  * `prefs.enabled` only affects the daily ones: the trial notice is a billing heads-up.
  */
@@ -77,6 +90,22 @@ export function planReminders(input: ReminderPlanInput): ScheduledReminder[] {
           data: { kind: 'evening', day },
         });
       }
+    }
+  }
+
+  if (input.waiting && prefs.enabled) {
+    const { since, firstTask } = input.waiting;
+    for (const day of START_REMINDER_DAYS) {
+      const at = atLocalTime(addDays(toLocalDate(since), day), START_REMINDER_TIME);
+      if (at.getTime() < earliest) continue;
+      out.push({
+        id: startReminderId(day),
+        at,
+        channelId: REMINDER_CHANNELS.daily.id,
+        title: reminderCopy.start.title,
+        body: fillTemplate(reminderCopy.start.body, { task: firstTask }),
+        data: { kind: 'start' },
+      });
     }
   }
 
