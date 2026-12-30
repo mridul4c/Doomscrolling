@@ -25,6 +25,20 @@ describe('Play listing draft', () => {
     expect(fullDescription.length).toBeLessThanOrEqual(4000);
   });
 
+  it('uses the short description well: one line, no full stop, not repeated below', () => {
+    expect(shortDescription).not.toMatch(/\n|\.$/);
+    expect(fullDescription).not.toContain(shortDescription);
+  });
+
+  it('has no calls to action, no all-caps lines and no other app names', () => {
+    const text = [title, shortDescription, fullDescription, screenshots].join('\n');
+    expect(text).not.toMatch(/\b(download|install|try|play) now\b/i);
+    expect(text).not.toMatch(/instagram|tiktok|youtube|reddit|facebook|opal|stayfree/i);
+    for (const line of fullDescription.split('\n').filter((l) => /[a-z]/i.test(l))) {
+      expect(line).not.toBe(line.toUpperCase());
+    }
+  });
+
   it('has no emoji, all-caps titles or price claims', () => {
     for (const text of [title, shortDescription, fullDescription]) {
       expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -48,7 +62,11 @@ describe('Play listing draft', () => {
   });
 
   it('says the privacy facts that are true of the app', () => {
-    expect(fullDescription).toMatch(/Screen-time numbers never leave your device/);
+    expect(fullDescription).toMatch(/Screen time that QuitScroll reads never leaves your phone/);
+    expect(fullDescription).toMatch(/doesn't lock your phone or block your apps/);
+    // Quiz answers do reach analytics (in coarse form), so the listing must not say they stay put.
+    expect(fullDescription).toMatch(/including your quiz answers in broad form/);
+    expect(fullDescription).not.toMatch(/answers[^.\n]*(stay|stored) on your phone/i);
     expect(fullDescription).toMatch(/no account, no ads/i);
     expect(fullDescription).toMatch(/\(18\+\)/);
   });
@@ -59,15 +77,38 @@ describe('Play listing draft', () => {
     expect(items[0]).toMatch(/shock result/i);
   });
 
-  it('ships a 512 px icon', () => {
-    const png = fs.readFileSync(path.join(root, 'store/graphics/icon-512.png'));
-    expect(png.readUInt32BE(16)).toBe(512); // PNG header: width
-    expect(png.readUInt32BE(20)).toBe(512); // height
+  it('has alt text of at most 140 characters for every screenshot and the feature graphic', () => {
+    const alts = [...listing.matchAll(/Alt: "([^"]+)"/g)].map((m) => m[1]);
+    expect(alts).toHaveLength(9);
+    for (const alt of alts) {
+      expect(alt.length).toBeLessThanOrEqual(140);
+      expect(alt).not.toMatch(/^(photo|image|picture) of/i);
+    }
+  });
+
+  /** Width, height and colour type (2 = no transparency, 6 = with) from the PNG header. */
+  const pngInfo = (file: string) => {
+    const png = fs.readFileSync(path.join(root, 'store/graphics', file));
+    expect(png.length).toBeLessThan(8 * 1024 * 1024);
+    return [png.readUInt32BE(16), png.readUInt32BE(20), png[25]];
+  };
+
+  it('ships graphics in the sizes and formats Google Play accepts', () => {
+    expect(pngInfo('icon-512.png')).toEqual([512, 512, 6]);
+    expect(pngInfo('icon-512-variant-b.png')).toEqual([512, 512, 6]);
+    expect(pngInfo('feature-graphic.png')).toEqual([1024, 500, 2]);
+  });
+
+  it('ships every screenshot the listing names, and no others', () => {
+    const named = [...screenshots.matchAll(/`(\d-[\w-]+\.png)`/g)].map((m) => m[1]);
+    expect(named).toHaveLength(8);
+    expect(fs.readdirSync(path.join(root, 'store/graphics/screenshots')).sort()).toEqual(named);
+    for (const file of named) expect(pngInfo(`screenshots/${file}`)).toEqual([1080, 1920, 2]);
   });
 });
 
 describe('store documents', () => {
-  it.each(['data-safety.md', 'play-console-checklist.md'])(
+  it.each(['aso.md', 'data-safety.md', 'play-console-checklist.md'])(
     '%s exists and is not a stub',
     (file) => {
       expect(fs.readFileSync(path.join(root, 'store', file), 'utf8').length).toBeGreaterThan(2000);

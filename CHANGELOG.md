@@ -1,5 +1,12 @@
 # Changelog
 
+## Store listing (2026-12-30, no app change)
+
+- New title, short and full description built around "stop doomscrolling" and "screen time"; says plainly that the app does not block other apps.
+- Feature graphic, 8 captioned screenshots with alt text, and an icon variant to test (`store/graphics/`).
+- `store/aso.md`: search results, alternatives, test plan, ratings and a video storyboard.
+- Corrected a claim: the draft said quiz answers stay on the phone, but they reach analytics in broad form.
+
 ## 1.1.0 — Onboarding and paywall redesign (2026-12-29)
 
 ### Added

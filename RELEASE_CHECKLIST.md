@@ -23,7 +23,7 @@ Work top to bottom. Each item says how to check it. `[ ]` = you (or I, in a mile
 ## 3. Content and assets
 
 - [ ] App icon, adaptive icon, splash and **notification icon** are final (`assets/images/`). Today they are placeholders you can keep for launch.
-- [ ] Store graphics: feature graphic (1024 × 500) and 8 screenshots from a real phone (`store/listing.md`).
+- [ ] Store graphics (`store/graphics/`): compare the 8 screenshots with the app on a phone and retake any that differ (`store/listing.md`).
 - [ ] Legal documents reviewed by a lawyer, hosted at public URLs (`docs/setup/legal-and-store.md`).
 - [ ] Listing text and Data safety answers entered in Play Console and checked against the live forms (`store/`).
 - [ ] No placeholder text remains: search the app for "TODO", and read the paywall copy in RevenueCat's offering metadata.

@@ -41,7 +41,7 @@ The merged release manifest requests only: `PACKAGE_USAGE_STATS`, `POST_NOTIFICA
 
 ## 4. Store listing and release
 
-- [ ] Main store listing from `store/listing.md`: title, short and full description, icon, feature graphic, 8 screenshots.
+- [ ] Main store listing from `store/listing.md`: title, short and full description, icon, feature graphic, 8 screenshots with alt text.
 - [ ] Contact email: contact@uppercrustlabs.com.
 - [ ] Subscriptions and base plans created and active (see the setup doc) and linked to the RevenueCat offering.
 - [ ] Upload the signed bundle to **Internal testing** first (M10), add licence testers, run the device test scripts in `docs/setup/`.

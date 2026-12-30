@@ -280,6 +280,11 @@ days_per_year   = daily_hours × 365 / 24
 - **Checked:** every onboarding screen and the paywall fit a 5.5" phone (360 × 640) without scrolling, in a browser harness. On a very small phone (320 × 568) some scroll with the button pinned; on the paywall the plan cards are then below the fold, with the price still under the button.
 - **Decision for you:** the first thing to test is a yearly plan with a 7-day trial, preselected (Play Console and RevenueCat only, no release). See `docs/onboarding.md`.
 
+**Store listing and ASO (2026-12-30)**
+- `store/listing.md` is ready to paste; graphics are in `store/graphics/`; reasoning and test plan in `store/aso.md`.
+- **For you:** compare the screenshots with the app on a phone; check keyword volumes in a tool; decide on an in-app rating prompt (`expo-store-review`, a new package).
+- **Wording to fix with your OK:** the privacy policy's short version says quiz answers stay on the phone, while its details (correctly) say they are sent to analytics in coarse form.
+
 ---
 
 ## 5. Dependencies

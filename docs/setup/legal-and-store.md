@@ -35,7 +35,7 @@ Follow `store/play-console-checklist.md`. The answers for the Data safety form a
 
 ## 5. What you need to supply
 
-- A **feature graphic** (1024 × 500 px) and the **8 screenshots** (taken from a device build, see `store/listing.md`).
+- A check of the **8 screenshots** in `store/graphics/screenshots/` against the app on a phone. They are drawn from the app's code in a browser; retake any that differ.
 - A final **app icon** and **notification icon** (a white-on-transparent glyph), if you want something other than the placeholders.
 - The decisions in the lawyer list above.
 - In the Firebase console: set the Google Analytics **data retention** to 14 months or shorter (Admin → Data collection and modification → Data retention), and leave Google signals and ad personalisation **off**.
